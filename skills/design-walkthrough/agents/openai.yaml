@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Walkthrough"
+  short_description: "Review designs and delivered behavior"
+  default_prompt: "Use $design-walkthrough to walk me through this design, one scenario at a time."

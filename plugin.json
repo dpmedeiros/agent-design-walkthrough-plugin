@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "design-walkthrough",
+  "version": "0.1.0",
+  "description": "Review a software design or delivered behavior through concrete scenarios, questions, and explicit decisions.",
+  "author": {
+    "name": "Daniel Medeiros"
+  },
+  "repository": "https://github.com/dpmedeiros/agent-design-walkthrough-plugin",
+  "license": "Apache-2.0",
+  "keywords": ["design review", "acceptance", "software engineering"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Design Walkthrough",
+        "shortDescription": "Review software designs",
+        "longDescription": "Walk through one software behavior at a time. Compare proposals with requirements and delivered behavior with test evidence. Resume from a review log and update governing documents when the review reaches a write checkpoint.",
+        "developerName": "Daniel Medeiros",
+        "category": "Productivity",
+        "websiteURL": "https://github.com/dpmedeiros/agent-design-walkthrough-plugin",
+        "supportURL": "https://github.com/dpmedeiros/agent-design-walkthrough-plugin/issues",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png",
+        "capabilities": ["Guide design reviews", "Guide delivery acceptance"],
+        "defaultPrompt": [
+          "Walk me through this design. Start with one concrete scenario and pause for questions.",
+          "Resume this walkthrough from its saved log. Show what changed since the last review.",
+          "Walk me through delivery acceptance using the current implementation and test evidence."
+        ]
+      }
+    }
+  }
+}
