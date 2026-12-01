@@ -2,6 +2,17 @@
 
 Walk through a software design or delivered behavior one scenario at a time. The walkthrough tracks questions, decisions and acceptance evidence so you can resume a review without reopening settled topics.
 
+## Install in Claude Code
+
+Add this repository as a Claude Code marketplace and install the plugin.
+
+```sh
+claude plugin marketplace add dpmedeiros/agent-design-walkthrough-plugin
+claude plugin install design-walkthrough@design-walkthrough
+```
+
+You can also add the marketplace from a local clone with `claude plugin marketplace add .`. Start a new session in the project you want to review and run `/design-walkthrough:design-walkthrough` with the design or work item.
+
 ## Install in Codex
 
 Add this repository as a Codex marketplace and install the plugin.

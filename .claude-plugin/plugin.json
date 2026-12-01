@@ -1,0 +1,11 @@
+{
+  "name": "design-walkthrough",
+  "description": "Review a software design or delivered behavior through concrete scenarios, questions, and explicit decisions.",
+  "author": {
+    "name": "Daniel Medeiros"
+  },
+  "homepage": "https://github.com/dpmedeiros/agent-design-walkthrough-plugin",
+  "repository": "https://github.com/dpmedeiros/agent-design-walkthrough-plugin",
+  "license": "Apache-2.0",
+  "keywords": ["design review", "acceptance", "software engineering"]
+}
