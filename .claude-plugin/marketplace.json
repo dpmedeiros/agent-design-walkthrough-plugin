@@ -1,0 +1,17 @@
+{
+  "name": "design-walkthrough",
+  "owner": {
+    "name": "Daniel Medeiros"
+  },
+  "metadata": {
+    "description": "Design walkthrough skill for reviewing designs and delivered behavior."
+  },
+  "plugins": [
+    {
+      "name": "design-walkthrough",
+      "source": "./",
+      "description": "Review a software design or delivered behavior through concrete scenarios, questions, and explicit decisions.",
+      "category": "productivity"
+    }
+  ]
+}
