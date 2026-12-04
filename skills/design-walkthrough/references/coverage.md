@@ -15,6 +15,8 @@ Follow the project's review rules. When they leave the tier open, classify the c
 - **Tier 1 · Low impact.** An isolated, easy-to-reverse change that preserves persistence, permissions, public contracts and shared-state guarantees. Review an affected scenario and its checks using the existing sources.
 - **Tier 2 · High impact.** The change affects persisted data or migrations, authorization, public contracts, shared-state guarantees or ownership across components, or has costly recovery. Use Tier 2 when the impact is unclear. Prepare a compact design with the changed contracts, failure behavior, decisions and affected acceptance criteria.
 
+When an authorized Tier 1 change has been tested, walk through the affected scenario using the candidate and its results. Show the observed behavior, the guarantees the change needs to preserve, and the checks that support each claim. For example, review a settings button label using the rendered text and a test that opens the settings from that button. Identify any behavior that still needs verification.
+
 Reassess the tier if the scope or known impact changes.
 
 ## Scope a design review
@@ -40,6 +42,8 @@ Show the exact governing sections and current evidence before asking for the dec
 ### Independent design critique
 
 Apply the project's independent review policy. By default, Tier 2 requires an authorized read-only review agent independent of the design author. Give the reviewer the synchronized design, governing requirements, affected acceptance criteria and relevant evidence. Ask them to identify contradictions with requirements, missing coverage and material risks, including failure and recovery. Reuse an independent critique where it still covers the current sources. Have the reviewer recheck scope affected by material changes.
+
+For each material finding, identify the exact source or contract, the triggering condition, the consequence for users or data, and the correction, test or decision needed to resolve it.
 
 Resolve material findings before asking the approver to decide. If a required critique cannot be obtained within the authorized scope, report the missing review and keep approval pending. If approval comes in early, present the completed critique and verify that the approval covers the reviewed scope before recording it.
 
