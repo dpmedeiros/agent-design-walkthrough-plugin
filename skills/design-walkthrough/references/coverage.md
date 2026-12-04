@@ -19,11 +19,15 @@ Reassess the tier if the scope or known impact changes.
 
 ## Scope a design review
 
-Compare the current sources, including staged and unstaged changes, with the exact scope previously reviewed. Explain each behavior change with its scenario, source and affected criteria. Carry forward unchanged coverage when its evidence and dependencies remain valid. Review new, changed, and unknown prior scope. Summarize meaningful editorial changes at the approval handoff.
+When starting from an early idea, confirm the intended outcome with the user. Use the first scenario to uncover open choices, affected interfaces and failure behavior. Mark proposed details and expand the design as those choices are settled.
+
+When a prior review exists, compare the current sources, including staged and unstaged changes, with the scope previously reviewed. Explain each behavior change with its scenario, source and affected criteria. Carry forward unchanged coverage when its evidence and dependencies remain valid. Review new, changed, and unknown prior scope. Summarize meaningful editorial changes at the approval handoff.
 
 For a material design choice, test whether the current system can meet the requirement. Trace each proposed component, persistent record and execution path to the requirement it serves. Remove or defer anything without an independent purpose. For work with independently acceptable outcomes, explain the proposed split, prerequisites and delivery order. Leave the scope decision with the user.
 
-When the review needs an upfront design or independent critique, bring the first changed success or failure scenario and the affected criteria. Sketch the interface or data change and add a diagram when it clarifies the flow. Keep provisional material in the conversation or ignored log until an authorized write checkpoint.
+When the review needs an upfront design or independent critique, bring a changed success or failure scenario and the affected criteria. Sketch the interface or data change and add a diagram when it clarifies the flow. Keep provisional material in the conversation or ignored log until an [authorized write checkpoint](../SKILL.md#document-synchronization-checkpoints).
+
+When drafting a new Tier 2 design, use the template the user specifies, then the project default if available, then the [bundled Tier 2 template](../assets/templates/tier-2-design.md). Preserve the selected template's section formats and apply the project's formatting rules.
 
 ## Close the review
 

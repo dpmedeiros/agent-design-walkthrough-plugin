@@ -1,6 +1,6 @@
 ---
 name: design-walkthrough
-description: Use when the user wants to start, resume, or hand off an interactive walkthrough of a software design, review changes since approval, or walk through delivered behavior for acceptance.
+description: Develop a software design from an early idea or review an existing design one scenario at a time. Use to start, resume, or hand off a walkthrough, review changes since approval, or walk through delivered behavior for acceptance.
 ---
 
 # Design walkthrough
@@ -13,7 +13,7 @@ Work through concrete scenarios with the person reviewing the work. Use the proj
 
 Support `start`, `resume`, `next`, `status`, `handoff`, and `help` in plain language. Bare actions use the active work item and phase. A supplied log can identify both. With no phase specified, use the sole saved phase or start with design if there is no saved review. Ask which phase to open when both are saved. `status` and `help` are read-only, and help needs no work item.
 
-Read the project's instructions and select the requirements, design, interfaces, and acceptance criteria that govern the requested scope. For design, [choose a review tier](references/coverage.md#choose-a-design-review-tier) for the proposed behavior. For delivery acceptance, check the current implementation and verification evidence. Use [coverage](references/coverage.md) to build the agenda, assess dependencies, and determine what a prior review still covers. Recheck the [saved progress](references/review-log.md#recheck-current-sources) before relying on it.
+Read the project's instructions and select the requirements, design, interfaces, and acceptance criteria that govern the requested scope. For design, [choose a review tier](references/coverage.md#choose-a-design-review-tier) and [develop or review the proposed design](references/coverage.md#scope-a-design-review). For delivery acceptance, check the current implementation and verification evidence. Use [coverage](references/coverage.md) to build the agenda, assess dependencies, and determine what a prior review still covers. Recheck the [saved progress](references/review-log.md#recheck-current-sources) before relying on it.
 
 Lead with the purpose and the first concrete scenario. On resume, recap the active topic and continue from the verified checkpoint. Then show the work item, phase, log path if available, and actions. Define unfamiliar terms, give complete commands with sample results when relevant, and label proposed or unspecified behavior. Run demonstrations within the user's authorized data and write scope.
 
@@ -31,7 +31,7 @@ During design, keep decisions, evidence, sketches, and proposed edits in the rev
 
 Synchronize early when the user explicitly asks for document edits or authorizes work that will consume the changed contract. For dependent work, reconcile the governing documents before use. “Yes,” “Next,” “Resume,” topic completion, and a handoff alone keep the review in the log. A topic decision grants no document edit, design approval, or implementation authority. Honor explicit read-only scope throughout.
 
-At a write checkpoint, update the owner of each affected rule and trace affected consumers. Remove the dependent interfaces, examples, and tests of a rejected proposal unless they have a separate requirement. Preserve open decisions. Check the authorized changes together and rerun checks when their inputs change. Keep working notes out of governing documents.
+Draft or update the design with the settled decisions when the write checkpoint authorizes that document. At each write checkpoint, update the owner of each affected rule and trace affected consumers. Remove the dependent interfaces, examples, and tests of a rejected proposal unless they have a separate requirement. Preserve open decisions. Check the authorized changes together and rerun checks when their inputs change. Keep working notes out of governing documents.
 
 ## Handoff and closeout
 
