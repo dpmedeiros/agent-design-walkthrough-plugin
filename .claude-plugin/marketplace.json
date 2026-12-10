@@ -4,13 +4,13 @@
     "name": "Daniel Medeiros"
   },
   "metadata": {
-    "description": "Design walkthrough skill for reviewing designs and delivered behavior."
+    "description": "Design walkthrough and architectural reduction review skills."
   },
   "plugins": [
     {
       "name": "design-walkthrough",
       "source": "./",
-      "description": "Review a software design or delivered behavior through concrete scenarios, questions, and explicit decisions.",
+      "description": "Walk through software designs and delivered behavior, and review proposals for unnecessary complexity.",
       "category": "productivity"
     }
   ]

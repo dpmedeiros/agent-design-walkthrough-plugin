@@ -31,7 +31,7 @@ During design, keep decisions, evidence, sketches, and proposed edits in the rev
 
 Synchronize early when the user explicitly asks for document edits or authorizes work that will consume the changed contract. For dependent work, reconcile the governing documents before use. “Yes,” “Next,” “Resume,” topic completion, and a handoff alone keep the review in the log. A topic decision grants no document edit, design approval, or implementation authority. Honor explicit read-only scope throughout.
 
-Draft or update the design with the settled decisions when the write checkpoint authorizes that document. At each write checkpoint, update the owner of each affected rule and trace affected consumers. Remove the dependent interfaces, examples, and tests of a rejected proposal unless they have a separate requirement. Preserve open decisions. Check the authorized changes together and rerun checks when their inputs change. Keep working notes out of governing documents.
+Draft or update the design with the settled decisions when the write checkpoint authorizes that document. At each write checkpoint, update the owner of each affected rule and trace affected consumers. For a rejected proposal, follow the project's procedure or apply [transitive architectural removal](../architectural-reduction-review/SKILL.md#transitive-architectural-removal). Preserve open decisions. Check the authorized changes together and rerun checks when their inputs change. Keep working notes out of governing documents.
 
 ## Handoff and closeout
 

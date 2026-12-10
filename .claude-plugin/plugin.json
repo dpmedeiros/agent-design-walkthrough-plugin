@@ -1,7 +1,7 @@
 {
   "name": "design-walkthrough",
-  "version": "0.2.0",
-  "description": "Review a software design or delivered behavior through concrete scenarios, questions, and explicit decisions.",
+  "version": "0.3.0",
+  "description": "Walk through software designs and delivered behavior, and review proposals for unnecessary complexity.",
   "author": {
     "name": "Daniel Medeiros"
   },
