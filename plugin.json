@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "design-walkthrough",
-  "version": "0.2.0",
-  "description": "Review a software design or delivered behavior through concrete scenarios, questions, and explicit decisions.",
+  "version": "0.3.0",
+  "description": "Walk through software designs and delivered behavior, and review proposals for unnecessary complexity.",
   "author": {
     "name": "Daniel Medeiros"
   },
@@ -14,14 +14,14 @@
       "interface": {
         "displayName": "Design Walkthrough",
         "shortDescription": "Review software designs",
-        "longDescription": "Walk through one software behavior at a time. Compare proposals with requirements and delivered behavior with test evidence. Resume from a review log and update governing documents when the review reaches a write checkpoint.",
+        "longDescription": "Walk through one software behavior at a time. Compare proposals with requirements and delivered behavior with test evidence. Use an architectural reduction review to find the smallest design that meets the requirements. Resume from a review log and update governing documents when the review reaches a write checkpoint.",
         "developerName": "Daniel Medeiros",
         "category": "Productivity",
         "websiteURL": "https://github.com/dpmedeiros/agent-design-walkthrough-plugin",
         "supportURL": "https://github.com/dpmedeiros/agent-design-walkthrough-plugin/issues",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png",
-        "capabilities": ["Guide design reviews", "Guide delivery acceptance"],
+        "capabilities": ["Guide design reviews", "Run architectural reduction reviews", "Guide delivery acceptance"],
         "defaultPrompt": [
           "Walk me through this design. Start with one concrete scenario and pause for questions.",
           "Resume this walkthrough from its saved log. Show what changed since the last review.",
