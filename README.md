@@ -2,27 +2,25 @@
 
 Develop a software design from an early idea, review an existing design, or walk through delivered behavior for acceptance. Work through one scenario at a time and save questions, decisions, and evidence so you can resume where you stopped.
 
+Install Design Walkthrough from the shared marketplace. If you installed it from this repository's old marketplace, remove that copy before installing from the shared catalog. [Agent Plugin Marketplace](https://github.com/dpmedeiros/agent-plugin-marketplace)
+
 ## Install in Claude Code
 
-Add this repository as a Claude Code marketplace and install the plugin.
-
 ```sh
-claude plugin marketplace add dpmedeiros/agent-design-walkthrough-plugin
-claude plugin install design-walkthrough@design-walkthrough
+claude plugin marketplace add dpmedeiros/agent-plugin-marketplace
+claude plugin install design-walkthrough@agent-plugin-marketplace
 ```
 
-You can also add the marketplace from a local clone with `claude plugin marketplace add .`. Start a new session in the project you want to review and run `/design-walkthrough:design-walkthrough` with the design or work item.
+Start a new session in the project you want to review and run `/design-walkthrough:design-walkthrough` with the design or work item.
 
 ## Install in Codex
 
-Add this repository as a Codex marketplace and install the plugin.
-
 ```sh
-codex plugin marketplace add dpmedeiros/agent-design-walkthrough-plugin
-codex plugin add design-walkthrough@design-walkthrough
+codex plugin marketplace add dpmedeiros/agent-plugin-marketplace --ref main
+codex plugin add design-walkthrough@agent-plugin-marketplace
 ```
 
-You can also add the marketplace from a local clone with `codex plugin marketplace add .`. Open a new Codex conversation in the project you want to review, select the Design Walkthrough skill, and give it the design or work item.
+Open a new Codex conversation in the project you want to review, select the Design Walkthrough skill, and give it the design or work item.
 
 ## Start or resume a review
 
