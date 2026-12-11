@@ -8,7 +8,7 @@ Use one log per work item and phase, with one writer at a time. Follow the proje
 
 ## Recheck current sources
 
-On start, resume, a new conversation, context compaction, or a relevant source change, reread the current governing documents and pending log decisions. For delivery acceptance, include the relevant implementation revision and current test or run evidence. Compare exact source sections, including local edits, additions, and removals. Verify a supplied log belongs to the requested item, phase, and worktree.
+On start, identify the governing sources. On resume or after compaction, compare their current identities with the saved checkpoint and recover pending decisions. Reread affected sections when a source changed or the checkpoint lacks enough evidence. For delivery acceptance, include the relevant implementation revision and current test or run evidence. Compare exact source sections, including local edits, additions, and removals. Verify a supplied log belongs to the requested item, phase, and worktree.
 
 Keep unaffected progress and stable question IDs. Mark affected answers and coverage `needs-recheck`, rebuild the [agenda](coverage.md#scope-a-design-review), and replace obsolete actions using the [write conditions](../SKILL.md#document-synchronization-checkpoints). A saved action provides no authorization on its own. Read the active topic, its dependencies and the remaining agenda before retrieving unrelated history.
 
@@ -23,6 +23,6 @@ Keep unaffected progress and stable question IDs. Mark affected answers and cove
 
 Reread the checkpoint before writing. When resuming a structured log, retain its field names, original question wording, and unchanged approval and authorization entries as written. Mark an explicit decision as accepted or selected. Record whether the corresponding document changes are pending or synchronized.
 
-Save new questions before investigation and a compact update after each turn and before handoff. Keep partial answers, deferred topics, follow-ups and rechecks pending. Replace working notes with source pointers once the edits are synchronized and the notes are no longer needed to resume.
+Save new questions before investigation, and record decisions or changed coverage as they occur. Save a checkpoint before handoff. Keep partial answers, deferred topics, follow-ups and rechecks pending. Replace working notes with source pointers once the edits are synchronized and the notes are no longer needed to resume.
 
 If the log is missing, reconstruct what the conversation and current sources support and mark the gaps open. If a write fails or the request is read-only, give the unsaved checkpoint in the reply.

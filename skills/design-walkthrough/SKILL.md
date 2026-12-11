@@ -1,6 +1,6 @@
 ---
 name: design-walkthrough
-description: Develop a software design from an early idea or review an existing design one scenario at a time. Use to start, resume, or hand off a walkthrough, review changes since approval, or walk through delivered behavior for acceptance.
+description: Run or resume an interactive design or acceptance walkthrough. Use for scenario-by-scenario discussion, decisions and handoff. For a requested written assessment, deliver the assessment directly.
 ---
 
 # Design walkthrough
@@ -23,7 +23,7 @@ Walk through a scenario and pause for questions before discussing its findings. 
 
 Trace requirements through the affected interfaces, owners, consumers, and failure paths before proposing a change. Resolve details already determined by the sources. For an open choice, give a recommendation, its consequence, and the exact source it would change. Pursue substantial independent investigation with a read-only reviewer when delegation is authorized and available. Give the reviewer the exact question, relevant sources and settled decisions, and reuse their findings while the evidence stays current.
 
-Save the question before investigation and update the [log](references/review-log.md#record-and-save-progress) after each review turn. After follow-ups, show the remaining questions and uncovered behavior, saying when either is empty. Keep a settled decision distinct from the document edit it may require.
+Update the [log](references/review-log.md#record-and-save-progress) when the discussion changes a decision, question or coverage, or before handing off. Save an unresolved question before investigation could interrupt the review. After follow-ups, show the remaining questions and uncovered behavior, saying when either is empty. Keep a settled decision distinct from the document edit it may require.
 
 ## Document synchronization checkpoints
 

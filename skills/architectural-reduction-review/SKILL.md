@@ -13,7 +13,7 @@ Follow the project's architectural reduction and transitive-removal procedures w
 
 Review during drafting, before presenting a design for approval or handing it to implementation, and when evaluating a supplied design. Recheck affected conclusions after substantive changes.
 
-On Claude Opus, Fable or Mythos, perform the review yourself. On other models, when delegation is available, use a read-only reviewer independent of the design author, and give them the current requirements, relevant implementation and design, and the proposal. If delegation isn't available, perform the review yourself and report that independent review was unavailable.
+Apply these criteria directly during ordinary drafting. Obtain an independent read-only critique for consequential designs or when the project requires it. Give the reviewer the selected revision, requirements, proposal and relevant implementation. One qualified critique can cover both reduction and design when its candidate, scope and criteria match. If required independent review is unavailable, keep that gate pending.
 
 - Check whether the existing system can meet the requirements without a new mechanism.
 - Challenge every proposed component, abstraction, state store and execution path. Keep an addition only when a current requirement or demonstrated constraint justifies it and the evidence shows why reuse or a smaller change falls short. Check who owns it and how it must behave on failure.

@@ -45,6 +45,6 @@ Apply the project's independent review policy. By default, Tier 2 requires an au
 
 For each material finding, identify the exact source or contract, the triggering condition, the consequence for users or data, and the correction, test or decision needed to resolve it.
 
-Resolve material findings before asking the approver to decide. If a required critique cannot be obtained within the authorized scope, report the missing review and keep approval pending. If approval comes in early, present the completed critique and verify that the approval covers the reviewed scope before recording it.
+Follow the applicable critique limit. Escalate unresolved material findings to the approver with approval pending when the limit is reached. Security reviews retain their own completion criteria. If a required critique cannot be obtained within the authorized scope, report the missing review and keep approval pending. If approval comes in early, present the completed critique and verify that the approval covers the reviewed scope before recording it.
 
 Follow the project's rules for waiving critique. Where the project has no independent review policy, the approver may explicitly waive the default Tier 2 critique.
