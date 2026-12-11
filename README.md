@@ -34,7 +34,7 @@ When changing the skill, run the [affected walkthrough scenarios](skills/design-
 
 ## Run an architectural reduction review
 
-Use [Architectural reduction review](skills/architectural-reduction-review/SKILL.md) to find the smallest design that meets current requirements. When you reject a proposal, the skill traces its dependencies and identifies which parts of the design can be removed. Use it on its own while drafting or reviewing a design, or as part of a walkthrough.
+Use [Architectural reduction review](skills/architectural-reduction-review/SKILL.md) to find the smallest design that meets current requirements. When you reject a proposal, the skill traces its dependencies and identifies which parts of the design can be removed. Use it during a design walkthrough or on its own, including when repeated fixes warrant reopening an existing design.
 
 In Codex, use `$design-walkthrough:architectural-reduction-review`. In Claude Code, run `/design-walkthrough:architectural-reduction-review`.
 

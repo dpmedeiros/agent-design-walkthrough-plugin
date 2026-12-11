@@ -1,11 +1,13 @@
 ---
 name: architectural-reduction-review
-description: Use when proposing, drafting, substantively revising or reviewing an engineering design, or when a proposed mechanism, abstraction, data structure or requirement is rejected. Find the smallest design that meets current requirements.
+description: Use when proposing, revising or reviewing an engineering design, rejecting a proposal, or when a fix exposes another failure in the same operation or adds a layer of validation or recovery. Find the smallest design that meets current requirements.
 ---
 
 # Architectural reduction review
 
 Start with the existing system and find the smallest design that meets the current requirements.
+
+Follow the project's architectural reduction and transitive-removal procedures where defined. Use this skill when the project leaves a step unspecified.
 
 ## Review the design
 
@@ -17,6 +19,12 @@ When delegation is available, use a read-only reviewer independent of the design
 - Challenge every proposed component, abstraction, state store and execution path. Keep an addition only when a current requirement or demonstrated constraint justifies it and the evidence shows why reuse or a smaller change falls short. Check who owns it and how it must behave on failure.
 - Remove, merge, simplify or defer unjustified additions. Defer additions justified only by speculative future needs.
 - State the smallest sufficient approach and its tradeoffs. When the evidence supports it, conclude "No new mechanism is needed." The work may still require a direct change to existing code, configuration, documentation or tests.
+
+## Reopen the design during implementation
+
+Reopen the design when a fix exposes another failure in the same operation, or when keeping that operation requires a new layer of validation or recovery. Before assigning another fix, identify the behavior the user needs and the assumption the fixes share. Consider replacing or removing the existing operation. Compare alternatives against the original requirements and the failures earlier fixes prevent. Use the smallest check that distinguishes the alternatives.
+
+If another round leaves the same outcome open and the work keeps growing, report the attempts, elapsed time, evidence and recommended change of direction before another full review. Reuse checks and authorization that still apply. Proceed with a simpler design within the agreed scope and follow the project's approval requirements. Bring any change to required behavior to the user before implementing it. Run the required release checks on the selected candidate.
 
 ## Record and reconcile the findings
 
