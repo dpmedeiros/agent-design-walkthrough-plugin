@@ -13,7 +13,7 @@ Follow the project's architectural reduction and transitive-removal procedures w
 
 Review during drafting, before presenting a design for approval or handing it to implementation, and when evaluating a supplied design. Recheck affected conclusions after substantive changes.
 
-When delegation is available, use a read-only reviewer independent of the design author. Give them the current requirements, relevant implementation and design, and the proposal. Otherwise perform the review yourself and report that independent review was unavailable.
+On Claude Opus, Fable or Mythos, perform the review yourself. On other models, when delegation is available, use a read-only reviewer independent of the design author, and give them the current requirements, relevant implementation and design, and the proposal. If delegation isn't available, perform the review yourself and report that independent review was unavailable.
 
 - Check whether the existing system can meet the requirements without a new mechanism.
 - Challenge every proposed component, abstraction, state store and execution path. Keep an addition only when a current requirement or demonstrated constraint justifies it and the evidence shows why reuse or a smaller change falls short. Check who owns it and how it must behave on failure.
@@ -22,11 +22,7 @@ When delegation is available, use a read-only reviewer independent of the design
 
 ## Reopen the design during implementation
 
-Reopen the design when a fix exposes another failure in the same operation, or when keeping that operation requires a new layer of validation or recovery. Before assigning another fix, identify the behavior the user needs and the assumption the fixes share. Consider replacing or removing the existing operation. Compare alternatives against the original requirements and the failures earlier fixes prevent. Use the smallest check that distinguishes the alternatives.
-
-If a finding applies to only part of the change, check whether the rest can satisfy its requirements and be verified independently. Recommend splitting when that lets the other work proceed. Record the open finding and the evidence needed to resolve it with the work it affects.
-
-If another round leaves the same outcome open and the work keeps growing, report the attempts, elapsed time, evidence and recommended change of direction before another full review. Reuse checks and authorization that still apply. Proceed with a simpler design within the agreed scope and follow the project's approval requirements. Bring any change to required behavior to the user before implementing it. Run the required release checks on the selected candidate.
+When a fix exposes another failure in the same operation, or keeping that operation requires a new layer of validation or recovery, read [Reopen the design](references/reopen-during-implementation.md) before assigning another fix.
 
 ## Record and reconcile the findings
 
