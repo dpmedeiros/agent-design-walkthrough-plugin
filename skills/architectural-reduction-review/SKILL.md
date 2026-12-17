@@ -11,7 +11,9 @@ Follow the project's architectural reduction and transitive-removal procedures w
 
 ## Review the design
 
-Review during drafting, before presenting a design for approval or handing it to implementation, and when evaluating a supplied design. Recheck affected conclusions after substantive changes.
+Review during drafting and when evaluating a supplied design. Assess the proposal independently against the problem, constraints and existing system. Explain where you disagree and recommend an approach supported by the evidence. Recheck affected conclusions after substantive changes.
+
+Apply the project's required critique and reduction criteria before requesting approval or handing the design to implementation.
 
 Apply these criteria directly during ordinary drafting. Obtain an independent read-only critique for consequential designs or when the project requires it. Give the reviewer the selected revision, requirements, proposal and relevant implementation. One qualified critique can cover both reduction and design when its candidate, scope and criteria match. If required independent review is unavailable, keep that gate pending.
 
