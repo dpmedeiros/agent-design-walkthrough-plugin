@@ -31,9 +31,13 @@ When the review needs an upfront design or independent critique, bring a changed
 
 When drafting a new Tier 2 design, use the template the user specifies, then the project default if available, then the [bundled Tier 2 template](../assets/templates/tier-2-design.md). Preserve the selected template's section formats and apply the project's formatting rules.
 
+## Recheck dependent coverage
+
+When a decision or a current source changes, trace the affected requirements and artifacts through earlier topics, examples, and acceptance checks. Mark affected answers and coverage `needs-recheck` and return them to the agenda. Preserve stable IDs, independently supported coverage, and unresolved questions. Verify the changed behavior against the current sources and repeat checks whose inputs changed.
+
 ## Close the review
 
-Apply [document synchronization](../SKILL.md#document-synchronization-checkpoints). Compare resulting documents with settled decisions and current coverage. Resolve jargon, duplicated rules and stale links at the source. Return new choices to the user.
+In every design synchronization mode, reconcile the entire in-scope design before requesting approval. Compare the current governing documents, examples, and acceptance criteria with all settled decisions and current coverage. Apply remaining edits under the [checkpoint rules](../SKILL.md#document-synchronization-checkpoints). In manual mode, report remaining edits and wait for an explicit request to apply them. If required edits, dependent rechecks, or blocking choices remain, keep approval pending. Resolve jargon, duplicated rules and stale links at the source. Return new choices to the user.
 
 For design, confirm each applicable requirement and criterion was reviewed or validly carried forward and that material choices and approval prerequisites are settled. Apply the [independent critique rules](#independent-design-critique) before requesting or recording approval. Identify remaining implementation checks as planned work. For delivery acceptance, match the current implementation and verification evidence to the reviewed requirements and call out any missing or stale results. An empty question queue still leaves uncovered behavior open.
 
