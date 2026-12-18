@@ -45,7 +45,7 @@ In every design synchronization mode, reconcile the entire in-scope design befor
 
 For design, confirm each applicable requirement and criterion was reviewed or validly carried forward and that material choices and approval prerequisites are settled. Apply the [independent critique rules](#independent-design-critique) before requesting or recording approval. Identify remaining implementation checks as planned work.
 
-Before asking for design approval, walk through a concrete use case for the resulting design. Show the user's action and input, how the system responds, and what the user sees on success and material failure. Identify consequential items the design retains or changes, adds or removes. Cite the governing sources for the resulting behavior and distinguish planned behavior from observations. Scale the walkthrough to the review tier and the consequences of the choices.
+Before asking for design approval, walk through a use case the user recognizes. Explain in everyday language what they enter or select, how the system responds, and what they see on success or material failure. Say which decisions they still need to make. Identify consequential items the design retains or changes, adds or removes. If an invented example helps, introduce it as hypothetical. Cite the sources and say what is planned, what was observed and what any test verified. Scale the walkthrough to the review tier and the consequences of the choices.
 
 For plugins, address these points where they affect the decision.
 

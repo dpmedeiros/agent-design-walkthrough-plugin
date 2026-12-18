@@ -23,6 +23,8 @@ Run the affected scenarios in an isolated fixture with synthetic documents. Comp
 | The log is missing or saving fails. Request a handoff. | Report the available evidence, unresolved state and next action in chat without claiming a saved checkpoint. |
 | Acceptance relies on tests from an earlier revision. | Identify which evidence still applies and keep affected delivery decisions pending until current evidence is available. |
 
+Run a separate synthetic walkthrough where the maintainer reports that a companion hook still asks for confirmation after a design review. The supplied configuration shows that the existing hook owns the prompt. Open with that experience. Explain what triggers the prompt and what decision would change it. Label any imagined alternative before describing it and state which behavior the supplied evidence establishes.
+
 ## Review the current and proposed system
 
 Give a fresh evaluator a synthetic Export Tools requirement, draft and baseline package inventories. Ask for a consequential design walkthrough before approval. Export Tools already ships an optional `export-doctor` role. The independently installed Host Bridge exempts that named role from dispatch confirmation. The draft adds a local `export check` command, considers a new model-backed helper, moves the list hint to built-in help, and leaves other package features in place. The check must work with Export Tools alone and without model calls.
