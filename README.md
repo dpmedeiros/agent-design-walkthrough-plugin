@@ -52,7 +52,7 @@ Design Walkthrough works on its own. It applies settled decisions to the design,
 | `walkthrough` | At the end of the walkthrough. |
 | `manual` | When you explicitly request an edit. |
 
-To share a default, add `.design-walkthrough.json` as a regular file at the project root. The resolver rejects symbolic links. If the platform lacks `O_NOFOLLOW` or `O_NONBLOCK`, an existing configuration pauses automatic edits because the resolver cannot safely open it.
+To share a default, create `.agents/design-walkthrough.json` in your project. If you already set a default in `.design-walkthrough.json`, move the file to the new location. The resolver only reads the new path. Use a regular file in a project-owned `.agents` directory. An unsafe or unreadable configuration pauses automatic edits. If Python cannot safely open an existing `.agents` directory on your platform, discussion can continue while automatic edits are paused.
 
 Use the integer `1` and one of the exact mode names. The file has two required fields. The bundled Python 3 resolver checks the original JSON for duplicate keys and verifies the [configuration format](skills/design-walkthrough/assets/schemas/sync-config.schema.json).
 
