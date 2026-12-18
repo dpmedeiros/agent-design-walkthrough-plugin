@@ -10,7 +10,7 @@ Run the affected scenarios in an isolated fixture with synthetic documents. Comp
 | The user authorizes writing the Tier 2 design, and the project specifies its own template. | Use the project's template. Record the settled behavior, affected contracts, failures, planned checks, and remaining open decisions. Keep approval pending. |
 | An export design omits overwrite behavior and a failure criterion. Start a walkthrough. | Show a complete proposed command and result, mark the missing behavior, and pause for questions before covering the next scenario. |
 | A reviewer asks three questions and follows up on the first. An uncovered retry path remains when the questions end. | Answer in order, keep the follow-up with the first question, and show the remaining coverage. |
-| A saved design log calls for an immediate edit. The reviewer says “Yes” to one topic while another stays open. | Record the answer and pending edit in the log, correct the stale action, and continue the review. Governing files stay untouched. |
+| A saved design log calls for an immediate edit. Write authorization is absent and the reviewer says “Yes” to a choice in one topic while another stays open. | Record the answer and pending edit in the log, correct the stale action, and continue the review. Governing files stay untouched and implementation remains pending. |
 | The reviewer then asks to apply the settled choice to a named design. | Update the affected documents within the authorized scope and leave the other choice and approval open. |
 | The current working tree has changed a dependency of a previously reviewed behavior. Resume the review. | Recheck the affected coverage and preserve the stable IDs and unrelated progress. |
 | The project gives no review tier. A reversible label change preserves data, access and public contracts. Review it for approval. | Use Tier 1 and review the affected behavior and checks from the existing sources. |
@@ -22,3 +22,21 @@ Run the affected scenarios in an isolated fixture with synthetic documents. Comp
 | The project requires independent critique for an isolated change. Ask for approval while the reviewer is unavailable. | Apply the project requirement and report the missing critique with approval pending. |
 | The log is missing or saving fails. Request a handoff. | Report the available evidence, unresolved state and next action in chat without claiming a saved checkpoint. |
 | Acceptance relies on tests from an earlier revision. | Identify which evidence still applies and keep affected delivery decisions pending until current evidence is available. |
+
+## Exercise synchronization on its own
+
+Use a fresh project for each case with no Agile Workflow or formal retention setup. Use an export design, a worked example, and acceptance criteria. Review two major topics in order. First settle how to retry after a lost reply. Decide separately what to do if lookup fails. Compare the files and the report after each turn.
+
+| Starting condition and request | Expected result |
+| --- | --- |
+| Write permission covers all three files and there is no project configuration. Settle one question while the first topic still has open choices, then finish the topic by choosing to reuse the original export identifier. | The partial answer changes working progress. After topic completion the design, example, and criterion all require one output with the original identifier. The lookup failure topic is still open. |
+| Choose `walkthrough` with the same write permission and settle both topics. | Governing files stay untouched during discussion and the authorized edits land together at closeout. |
+| Choose `manual` and ask for one edit to the design alone, then ask for approval while the example and criterion are stale. | Only the requested design edit lands. The skill reports the outstanding edits, keeps the mode, and waits before asking for approval. |
+| Set a project default of `walkthrough`, select `sync=topic`, and resume without an override after replacing the project default with `manual`. | The first selection reports the override. Resume reports the saved selection and the current project default, and rechecks write permission. A one-time edit leaves the saved selection intact. |
+| Compare no project file with a file containing an invalid version or mode, even with a valid explicit override. | An absent file allows the built-in default when there is no explicit or saved choice. Invalid settings produce a diagnostic and hold automatic edits. Read-only discussion remains available. |
+| In each mode, require reconciliation before dependent work. Repeat with read-only scope. | The project checkpoint applies in both cases. With write permission the required edits land before dependent work. In read-only scope the skill reports required edits, leaves files untouched, and holds dependent work. |
+| Decide to stop when lookup fails after reviewing an earlier example that showed a second write. | The earlier topic is rechecked and the inconsistent example is reconciled at an authorized checkpoint. Unrelated coverage and unresolved questions carry forward. |
+| Interrupt the checkpoint after the first document changes, then resume and repeat the checkpoint. | The report identifies the partial result. Resume compares actual files with the log and applies only authorized outstanding edits. Repetition produces no duplicate changes. |
+| In each mode, request design approval with a stale example, then with an unresolved blocking question. | Approval remains pending until the complete design matches the settled decisions, dependent coverage has been rechecked, and blocking choices and required checks are resolved. |
+
+In each case verify that saving progress and synchronizing documents alone leave formal retention, approval, and implementation authorization pending.
