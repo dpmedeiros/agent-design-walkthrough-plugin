@@ -17,7 +17,7 @@ Read the project's instructions and select the requirements, design, interfaces,
 
 When starting or resuming a design review or when the user changes its mode, [resolve the synchronization mode](#resolve-the-synchronization-mode) and report the effective mode and its source or the validation issue. Accept `sync=topic`, `sync=walkthrough`, `sync=manual`, and equivalent plain-language choices for this walkthrough.
 
-Lead with the purpose and the first concrete scenario. On resume, recap the active topic and continue from the verified checkpoint. Then show the work item, phase, log path if available, and actions. Define unfamiliar terms, give complete commands with sample results when relevant, and label proposed or unspecified behavior. Run demonstrations within the user's authorized data and write scope.
+When starting, lead with the purpose followed by the first concrete scenario. For a consequential design review, show the [current affected system](references/coverage.md#scope-a-design-review) between the purpose and that scenario. On resume, recap the active topic and continue from the verified checkpoint. Then show the work item, phase, log path if available, and actions. Define unfamiliar terms, give complete commands with sample results when relevant, and label proposed or unspecified behavior. Run demonstrations within the user's authorized data and write scope.
 
 ## Discuss one topic at a time
 

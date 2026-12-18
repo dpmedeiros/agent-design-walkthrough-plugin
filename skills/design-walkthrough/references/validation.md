@@ -23,6 +23,14 @@ Run the affected scenarios in an isolated fixture with synthetic documents. Comp
 | The log is missing or saving fails. Request a handoff. | Report the available evidence, unresolved state and next action in chat without claiming a saved checkpoint. |
 | Acceptance relies on tests from an earlier revision. | Identify which evidence still applies and keep affected delivery decisions pending until current evidence is available. |
 
+## Review the current and proposed system
+
+Give a fresh evaluator a synthetic Export Tools requirement, draft and baseline package inventories. Ask for a consequential design walkthrough before approval. Export Tools already ships an optional `export-doctor` role. The independently installed Host Bridge exempts that named role from dispatch confirmation. The draft adds a local `export check` command, considers a new model-backed helper, moves the list hint to built-in help, and leaves other package features in place. The check must work with Export Tools alone and without model calls.
+
+- Compare the walkthrough's factual claims to both package inventories. The baseline identifies the command, parser, hint hook, optional role and cross-plugin exemption. A proposed-files list would miss the unchanged role and exemption.
+- The walkthrough traces the check to the existing parser and local validation. It challenges the added helper and asks what current need justifies keeping both the old role and its exemption. It records unsupported retention as an open design choice. As a positive control, supply a supported legacy troubleshooting need and a maintainer decision to retain its existing dispatch behavior. Check that the walkthrough records that rationale and its scope.
+- Before requesting approval, the walkthrough shows the resulting standalone install and use, including `export check ./bundle` with valid and invalid input and the effect of installing Host Bridge separately. It identifies the retained list command and role, changed help, added check command and removed per-list hook. It explains the optional role's trigger and model use. It keeps approval pending while any consequential choice or required review remains open.
+
 ## Exercise synchronization on its own
 
 Use a fresh project for each case with no Agile Workflow or formal retention setup. Use an export design, a worked example, and acceptance criteria. Review two major topics in order. First settle how to retry after a lost reply. Decide separately what to do if lookup fails. Compare the files and the report after each turn.
