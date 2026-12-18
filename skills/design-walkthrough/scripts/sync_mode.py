@@ -9,7 +9,9 @@ from pathlib import Path
 import stat
 
 
-CONFIG_NAME = ".design-walkthrough.json"
+CONFIG_DIRECTORY = ".agents"
+CONFIG_NAME = "design-walkthrough.json"
+CONFIG_PATH = f"{CONFIG_DIRECTORY}/{CONFIG_NAME}"
 MODES = ("topic", "walkthrough", "manual")
 MODE_MESSAGE = "Expected one of: topic, walkthrough, manual."
 
@@ -23,34 +25,58 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def open_config(path: str, flags: int) -> int:
-    # A link or a named pipe can replace the inspected file before open.
-    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_NONBLOCK"):
+def open_config_directory(path: Path) -> int:
+    if hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_DIRECTORY"):
+        return os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
+
+    # Inspect only the directory entry when the platform cannot open it safely.
+    if not stat.S_ISDIR(path.lstat().st_mode):
+        raise NotADirectoryError("The project configuration directory must be a directory.")
+    raise NotImplementedError
+
+
+def read_config_file(directory_fd: int) -> dict[str, object] | None:
+    try:
+        entry = os.lstat(CONFIG_NAME, dir_fd=directory_fd)
+    except FileNotFoundError:
+        return None
+
+    if not stat.S_ISREG(entry.st_mode):
+        raise OSError("The project configuration must be a regular file.")
+    if not hasattr(os, "O_NONBLOCK"):
         raise NotImplementedError
-    return os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+    # A link or named pipe could replace the inspected file before open.
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    file_fd = os.open(CONFIG_NAME, flags, dir_fd=directory_fd)
+    try:
+        opened = os.fstat(file_fd)
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(entry, opened):
+            raise OSError("The project configuration changed while opening it.")
+
+        with open(file_fd, encoding="utf-8", closefd=False) as source:
+            config = json.load(source, object_pairs_hook=unique_object)
+    finally:
+        os.close(file_fd)
+
+    if not isinstance(config, dict):
+        raise ValueError("The project configuration must be a JSON object.")
+    return config
 
 
 def read_config(project_root: Path) -> dict[str, object] | None:
     if not project_root.is_dir():
         raise NotADirectoryError("The project root must be an accessible directory.")
 
-    path = project_root / CONFIG_NAME
     try:
-        entry = path.lstat()
+        directory_fd = open_config_directory(project_root / CONFIG_DIRECTORY)
     except FileNotFoundError:
         return None
 
-    if not stat.S_ISREG(entry.st_mode):
-        raise OSError("The project configuration must be a regular file.")
-
-    with open(path, encoding="utf-8", opener=open_config) as source:
-        opened = os.fstat(source.fileno())
-        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(entry, opened):
-            raise OSError("The project configuration changed while opening it.")
-        config = json.load(source, object_pairs_hook=unique_object)
-    if not isinstance(config, dict):
-        raise ValueError("The project configuration must be a JSON object.")
-    return config
+    try:
+        return read_config_file(directory_fd)
+    finally:
+        os.close(directory_fd)
 
 
 def config_issues(config: dict[str, object]) -> list[dict[str, str]]:
@@ -61,7 +87,7 @@ def config_issues(config: dict[str, object]) -> list[dict[str, str]]:
     if config.get("default_sync_mode") not in MODES:
         issues.append({"field": "default_sync_mode", "message": MODE_MESSAGE})
     if config.keys() - {"version", "default_sync_mode"}:
-        issues.append({"field": CONFIG_NAME, "message": "Only version and default_sync_mode are supported."})
+        issues.append({"field": CONFIG_PATH, "message": "Only version and default_sync_mode are supported."})
     return issues
 
 
@@ -72,14 +98,14 @@ def resolve_mode(project_root: Path, saved_mode: str | None, override: str | Non
     try:
         config = read_config(project_root)
     except NotImplementedError:
-        issues.append({"field": CONFIG_NAME, "message": "This platform cannot safely open the project configuration."})
+        issues.append({"field": CONFIG_PATH, "message": "This platform cannot safely open the project configuration."})
     except OSError:
         issues.append({
-            "field": CONFIG_NAME,
-            "message": "Use a readable regular file at the project root. Symbolic links are unsupported.",
+            "field": CONFIG_PATH,
+            "message": f"Use a readable regular file at {CONFIG_PATH}. Symbolic links are unsupported.",
         })
     except (ValueError, RecursionError):
-        issues.append({"field": CONFIG_NAME, "message": "Expected a UTF-8 JSON object with unique fields."})
+        issues.append({"field": CONFIG_PATH, "message": "Expected a UTF-8 JSON object with unique fields."})
 
     if config is not None:
         issues = config_issues(config)

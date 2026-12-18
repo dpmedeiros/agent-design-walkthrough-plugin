@@ -51,7 +51,7 @@ Run the bundled read-only resolver with Python 3. Use absolute paths for the bun
 python3 -B "/path/to/design-walkthrough/scripts/sync_mode.py" --project-root "/path/to/project"
 ```
 
-Add `--override MODE` for the current explicit selection and `--saved-mode MODE` for the explicit selection in this walkthrough's verified log, omitting each option when absent. The resolver checks the project-root `.design-walkthrough.json` even when either option is supplied. The order is current override, saved selection, project default, then built-in `topic`. A resolved result reports `mode`, `source`, and `project_default`. Save the explicit review selection in [working progress](references/review-log.md#record-and-save-progress).
+Add `--override MODE` for the current explicit selection and `--saved-mode MODE` for the explicit selection in this walkthrough's verified log, omitting each option when absent. The resolver checks `.agents/design-walkthrough.json` under the reviewed project root even when either option is supplied. The order is current override, saved selection, project default, then built-in `topic`. A resolved result reports `mode`, `source`, and `project_default`. Save the explicit review selection in [working progress](references/review-log.md#record-and-save-progress).
 
 Rerun the resolver with current inputs before automatic synchronization. An invalid result (exit 2) identifies the issue and leaves the mode unresolved. If validation fails or the resolver is unavailable, report the reason and suspend automatic document edits. Continue discussion within the current scope and report any required checkpoint that remains pending. Mode resolution establishes timing only.
 
