@@ -76,37 +76,63 @@ class SyncModeTests(unittest.TestCase):
         self.config.parent.rmdir()
         self.assert_resolved(self.resolve("--saved-mode", "manual"), "manual", "saved", None)
 
-    @unittest.skipUnless(
-        hasattr(os, "O_DIRECTORY") and {os.open, os.lstat} <= os.supports_dir_fd,
-        "requires directory-relative file inspection",
-    )
-    def test_without_nofollow_only_a_missing_entry_in_a_real_directory_allows_fallback(self):
+    @unittest.skipUnless(hasattr(os, "O_DIRECTORY"), "requires directory-only opens")
+    def test_without_nofollow_an_existing_configuration_directory_pauses_before_open(self):
         without_nofollow = """
+import os
+from pathlib import Path
+import runpy
+import sys
+from unittest.mock import patch
+
+os.__dict__.pop('O_NOFOLLOW', None)
+original_open = os.open
+
+def reject_follow_capable_open(path, *args, **kwargs):
+    if Path(os.fsdecode(path)).name == '.agents':
+        raise AssertionError('attempted a follow-capable open of .agents')
+    return original_open(path, *args, **kwargs)
+
+sys.argv = sys.argv[1:]
+with patch.object(os, 'open', reject_follow_capable_open):
+    runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+        command = ("-c", without_nofollow, str(RESOLVER))
+        with self.subTest(directory="real and empty"):
+            self.assert_invalid(self.resolve("--override", "manual", command=command, exit_code=2), CONFIG)
+
+        with self.subTest(directory="symlink to an empty directory"):
+            target = self.project / "target"
+            self.config.parent.rename(target)
+            self.config.parent.symlink_to(target, target_is_directory=True)
+            self.assert_invalid(self.resolve("--override", "manual", command=command, exit_code=2), CONFIG)
+
+        with self.subTest(directory="absent"):
+            self.config.parent.unlink()
+            self.assert_resolved(self.resolve(command=command), "topic", "builtin", None)
+
+    @unittest.skipUnless(
+        all(hasattr(os, flag) for flag in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK"))
+        and {os.open, os.stat} <= os.supports_dir_fd and os.stat in os.supports_follow_symlinks,
+        "requires safe directory-relative file inspection",
+    )
+    def test_supported_directory_relative_inspection_works_without_advertised_lstat(self):
+        without_advertised_lstat = """
 import os
 import runpy
 import sys
 
-os.__dict__.pop('O_NOFOLLOW', None)
+os.supports_dir_fd.discard(os.lstat)
 sys.argv = sys.argv[1:]
 runpy.run_path(sys.argv[0], run_name='__main__')
 """
-        command = ("-c", without_nofollow, str(RESOLVER))
-        with self.subTest(configuration="missing", selection="builtin"):
+        command = ("-c", without_advertised_lstat, str(RESOLVER))
+        with self.subTest(configuration="missing"):
             self.assert_resolved(self.resolve(command=command), "topic", "builtin", None)
-        with self.subTest(configuration="missing", selection="override"):
-            result = self.resolve("--override", "manual", command=command)
-            self.assert_resolved(result, "manual", "override", None)
 
         with self.subTest(configuration="present"):
             self.write_default("walkthrough")
-            self.assert_invalid(self.resolve("--override", "manual", command=command, exit_code=2), CONFIG)
-
-        with self.subTest(configuration="symlinked directory with no file"):
-            self.config.unlink()
-            target = self.project / "target"
-            self.config.parent.rename(target)
-            self.config.parent.symlink_to(target, target_is_directory=True)
-            self.assert_invalid(self.resolve(command=command, exit_code=2), CONFIG)
+            self.assert_resolved(self.resolve(command=command), "walkthrough", "project", "walkthrough")
 
     def test_former_root_configuration_is_ignored_even_if_malformed(self):
         former_config = self.project / ".design-walkthrough.json"

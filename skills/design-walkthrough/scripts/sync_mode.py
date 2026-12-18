@@ -35,33 +35,19 @@ def open_config_directory(path: Path) -> int | None:
 
     if not stat.S_ISDIR(entry.st_mode):
         raise NotADirectoryError("The project configuration directory must be a directory.")
-    if not hasattr(os, "O_DIRECTORY"):
-        raise NotImplementedError
-
-    # Confirm the path still names the opened directory, even if a link could lead to it.
-    directory_fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        opened = os.fstat(directory_fd)
-        if not os.path.samestat(entry, opened) or not os.path.samestat(opened, path.lstat()):
-            raise OSError("The project configuration directory changed while opening it.")
-    except BaseException:
-        os.close(directory_fd)
-        raise
-    return directory_fd
+    # Opening an existing directory without O_NOFOLLOW could traverse a replacement link.
+    raise NotImplementedError
 
 
 def read_config_file(directory_fd: int) -> dict[str, object] | None:
-    if os.lstat not in os.supports_dir_fd:
-        raise NotImplementedError
-
     try:
-        entry = os.lstat(CONFIG_NAME, dir_fd=directory_fd)
+        entry = os.stat(CONFIG_NAME, dir_fd=directory_fd, follow_symlinks=False)
     except FileNotFoundError:
         return None
 
     if not stat.S_ISREG(entry.st_mode):
         raise OSError("The project configuration must be a regular file.")
-    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_NONBLOCK"):
+    if not hasattr(os, "O_NONBLOCK"):
         raise NotImplementedError
 
     # A link or named pipe could replace the inspected file before open.
