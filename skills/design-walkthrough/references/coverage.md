@@ -21,40 +21,21 @@ Reassess the tier if the scope or known impact changes.
 
 ## Scope a design review
 
-Open a consequential review with a concise description of how the affected system works today. Identify the components, dependencies and effective defaults. Include unchanged mechanisms the design relies on or affects. Trace relevant external consumers, integrations and exemptions to the rules that govern them.
-
-Check package inventories and applicable host rules when a proposal leaves current behavior implicit. Use evidence such as configuration, observed behavior or a Git baseline. Support material claims with source references and identify the revisions, versions or local snapshots they cover. Flag anything you could not verify.
-
 When starting from an early idea, confirm the intended outcome with the user. Use the first scenario to uncover open choices, affected interfaces and failure behavior. Mark proposed details and expand the design as those choices are settled.
 
-When a prior review exists, compare the current sources with the scope previously reviewed. In Git, include staged and unstaged changes. Explain each behavior change with its scenario, source and affected criteria. Carry forward unchanged coverage when its evidence and dependencies remain valid. Review new, changed, and unknown prior scope. Summarize meaningful editorial changes at the approval handoff.
+When a prior review exists, compare the current sources, including staged and unstaged changes, with the scope previously reviewed. Explain each behavior change with its scenario, source and affected criteria. Carry forward unchanged coverage when its evidence and dependencies remain valid. Review new, changed, and unknown prior scope. Summarize meaningful editorial changes at the approval handoff.
 
-For a material design choice, follow the project's reduction procedure or use [Architectural reduction review](../../architectural-reduction-review/SKILL.md) to find the smallest design that meets the requirements. Include retained mechanisms and their relevant dependencies in that review. Record the findings in the walkthrough log and apply edits at the authorized write checkpoint. For work with independently acceptable outcomes, explain the proposed split, prerequisites and delivery order. Leave the scope decision with the user.
+For a material design choice, follow the project's reduction procedure or use [Architectural reduction review](../../architectural-reduction-review/SKILL.md) to find the smallest design that meets the requirements. Record the findings in the walkthrough log and apply edits at the authorized write checkpoint. For work with independently acceptable outcomes, explain the proposed split, prerequisites and delivery order. Leave the scope decision with the user.
 
 When the review needs an upfront design or independent critique, bring a changed success or failure scenario and the affected criteria. Sketch the interface or data change and add a diagram when it clarifies the flow. Keep provisional material in the conversation or ignored log until an [authorized write checkpoint](../SKILL.md#document-synchronization-checkpoints).
 
 When drafting a new Tier 2 design, use the template the user specifies, then the project default if available, then the [bundled Tier 2 template](../assets/templates/tier-2-design.md). Preserve the selected template's section formats and apply the project's formatting rules.
 
-## Recheck dependent coverage
-
-When a decision or a current source changes, trace the affected requirements and artifacts through earlier topics, examples, and acceptance checks. Mark affected answers and coverage `needs-recheck` and return them to the agenda. Preserve stable IDs, independently supported coverage, and unresolved questions. Verify the changed behavior against the current sources and repeat checks whose inputs changed.
-
 ## Close the review
 
-In every design synchronization mode, reconcile the entire in-scope design before requesting approval. Compare the current governing documents, examples, and acceptance criteria with all settled decisions and current coverage. Apply remaining edits under the [checkpoint rules](../SKILL.md#document-synchronization-checkpoints). In manual mode, report remaining edits and wait for an explicit request to apply them. If required edits, dependent rechecks, or blocking choices remain, keep approval pending. Resolve jargon, duplicated rules and stale links at the source. Return new choices to the user.
+Apply [document synchronization](../SKILL.md#document-synchronization-checkpoints). Compare resulting documents with settled decisions and current coverage. Resolve jargon, duplicated rules and stale links at the source. Return new choices to the user.
 
-For design, confirm each applicable requirement and criterion was reviewed or validly carried forward and that material choices and approval prerequisites are settled. Apply the [independent critique rules](#independent-design-critique) before requesting or recording approval. Identify remaining implementation checks as planned work.
-
-Before asking for design approval, walk through a use case the user recognizes. Explain in everyday language what they enter or select, how the system responds, and what they see on success or material failure. Say which decisions they still need to make. Identify consequential items the design retains or changes, adds or removes. If an invented example helps, introduce it as hypothetical. Cite the sources and say what is planned, what was observed and what any test verified. Scale the walkthrough to the review tier and the consequences of the choices.
-
-For plugins, address these points where they affect the decision.
-
-- Which skills, tools and hooks ship and which files matter to the user. Name the agents that ship and explain why each exists.
-- What runs automatically or on request. Include optional features and their triggers and the effective defaults.
-- Which permissions and dependencies the plugin needs. Explain its use of external services and models and the expected costs.
-- How a user installs, uses, upgrades and removes the plugin independently. Show what works with the plugin alone and what changes when a relevant companion plugin is installed separately.
-
-For delivery acceptance, match the current implementation and verification evidence to the reviewed requirements and call out any missing or stale results. An empty question queue still leaves uncovered behavior open.
+For design, confirm each applicable requirement and criterion was reviewed or validly carried forward and that material choices and approval prerequisites are settled. Apply the [independent critique rules](#independent-design-critique) before requesting or recording approval. Identify remaining implementation checks as planned work. For delivery acceptance, match the current implementation and verification evidence to the reviewed requirements and call out any missing or stale results. An empty question queue still leaves uncovered behavior open.
 
 Show the exact governing sections and current evidence before asking for the decision. The person with approval authority decides whether to approve the design or accept delivery.
 
