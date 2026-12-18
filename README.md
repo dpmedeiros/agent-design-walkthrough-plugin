@@ -26,7 +26,13 @@ Open a new Codex conversation in the project you want to review, select the Desi
 
 ## Start or resume a review
 
-> I want admins to set a default format for team exports. Help me design it one scenario at a time, and pause for questions.
+**Explore a design**
+
+> I want admins to set a default format for team exports. Use Design Walkthrough to work through one scenario at a time. Pause for my decisions before editing the design.
+
+**Review delivered behavior**
+
+> Walk me through the export change using `docs/export.md`, the pull request and its test results. Show me what I can verify and what still needs checking before I decide whether to accept it.
 
 To resume, name the work item and include the log path if you have it. Say “status” for a read-only recap, “next” to continue, or “handoff” to prepare another conversation. To review delivered behavior, ask for a delivery acceptance walkthrough and point to the implementation and checks.
 
