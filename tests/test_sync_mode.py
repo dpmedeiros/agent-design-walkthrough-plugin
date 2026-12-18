@@ -37,11 +37,11 @@ class SyncModeTests(unittest.TestCase):
                 files[path.relative_to(self.project)] = path.read_bytes()
         return files
 
-    def resolve(self, *options, exit_code=0, project_root=None, private_text=None):
+    def resolve(self, *options, exit_code=0, project_root=None, private_text=None, command=(str(RESOLVER),)):
         before = self.snapshot()
         root = self.project if project_root is None else project_root
         result = subprocess.run(
-            [sys.executable, str(RESOLVER), "--project-root", str(root), *options],
+            [sys.executable, *command, "--project-root", str(root), *options],
             cwd=Path(__file__).resolve().parent,
             capture_output=True,
             text=True,
@@ -75,6 +75,38 @@ class SyncModeTests(unittest.TestCase):
         self.assert_resolved(self.resolve(), "topic", "builtin", None)
         self.config.parent.rmdir()
         self.assert_resolved(self.resolve("--saved-mode", "manual"), "manual", "saved", None)
+
+    @unittest.skipUnless(
+        hasattr(os, "O_DIRECTORY") and {os.open, os.lstat} <= os.supports_dir_fd,
+        "requires directory-relative file inspection",
+    )
+    def test_without_nofollow_only_a_missing_entry_in_a_real_directory_allows_fallback(self):
+        without_nofollow = """
+import os
+import runpy
+import sys
+
+os.__dict__.pop('O_NOFOLLOW', None)
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+        command = ("-c", without_nofollow, str(RESOLVER))
+        with self.subTest(configuration="missing", selection="builtin"):
+            self.assert_resolved(self.resolve(command=command), "topic", "builtin", None)
+        with self.subTest(configuration="missing", selection="override"):
+            result = self.resolve("--override", "manual", command=command)
+            self.assert_resolved(result, "manual", "override", None)
+
+        with self.subTest(configuration="present"):
+            self.write_default("walkthrough")
+            self.assert_invalid(self.resolve("--override", "manual", command=command, exit_code=2), CONFIG)
+
+        with self.subTest(configuration="symlinked directory with no file"):
+            self.config.unlink()
+            target = self.project / "target"
+            self.config.parent.rename(target)
+            self.config.parent.symlink_to(target, target_is_directory=True)
+            self.assert_invalid(self.resolve(command=command, exit_code=2), CONFIG)
 
     def test_former_root_configuration_is_ignored_even_if_malformed(self):
         former_config = self.project / ".design-walkthrough.json"

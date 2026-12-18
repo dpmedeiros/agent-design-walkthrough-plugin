@@ -25,17 +25,35 @@ def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def open_config_directory(path: Path) -> int:
-    if hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_DIRECTORY"):
-        return os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
+def open_config_directory(path: Path) -> int | None:
+    try:
+        if hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_DIRECTORY"):
+            return os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
+        entry = path.lstat()
+    except FileNotFoundError:
+        return None
 
-    # Inspect only the directory entry when the platform cannot open it safely.
-    if not stat.S_ISDIR(path.lstat().st_mode):
+    if not stat.S_ISDIR(entry.st_mode):
         raise NotADirectoryError("The project configuration directory must be a directory.")
-    raise NotImplementedError
+    if not hasattr(os, "O_DIRECTORY"):
+        raise NotImplementedError
+
+    # Confirm the path still names the opened directory, even if a link could lead to it.
+    directory_fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        opened = os.fstat(directory_fd)
+        if not os.path.samestat(entry, opened) or not os.path.samestat(opened, path.lstat()):
+            raise OSError("The project configuration directory changed while opening it.")
+    except BaseException:
+        os.close(directory_fd)
+        raise
+    return directory_fd
 
 
 def read_config_file(directory_fd: int) -> dict[str, object] | None:
+    if os.lstat not in os.supports_dir_fd:
+        raise NotImplementedError
+
     try:
         entry = os.lstat(CONFIG_NAME, dir_fd=directory_fd)
     except FileNotFoundError:
@@ -43,7 +61,7 @@ def read_config_file(directory_fd: int) -> dict[str, object] | None:
 
     if not stat.S_ISREG(entry.st_mode):
         raise OSError("The project configuration must be a regular file.")
-    if not hasattr(os, "O_NONBLOCK"):
+    if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_NONBLOCK"):
         raise NotImplementedError
 
     # A link or named pipe could replace the inspected file before open.
@@ -68,9 +86,8 @@ def read_config(project_root: Path) -> dict[str, object] | None:
     if not project_root.is_dir():
         raise NotADirectoryError("The project root must be an accessible directory.")
 
-    try:
-        directory_fd = open_config_directory(project_root / CONFIG_DIRECTORY)
-    except FileNotFoundError:
+    directory_fd = open_config_directory(project_root / CONFIG_DIRECTORY)
+    if directory_fd is None:
         return None
 
     try:
