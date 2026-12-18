@@ -15,11 +15,11 @@ Review during drafting and when evaluating a supplied design. Assess the proposa
 
 Apply the project's required critique and reduction criteria before requesting approval or handing the design to implementation.
 
-Apply these criteria directly during ordinary drafting. Obtain an independent read-only critique for consequential designs or when the project requires it. Give the reviewer the requirements, proposal and evidence for the current system, with the relevant source revisions or versions. One qualified critique can cover both reduction and design when its candidate, scope and criteria match. If required independent review is unavailable, keep that gate pending.
+Apply these criteria directly during ordinary drafting. Obtain an independent read-only critique for consequential designs or when the project requires it. Give the reviewer the selected revision, requirements, proposal and relevant implementation. One qualified critique can cover both reduction and design when its candidate, scope and criteria match. If required independent review is unavailable, keep that gate pending.
 
-- Trace each requirement to the behavior and mechanisms that satisfy it. Trace each material mechanism back to a current requirement or demonstrated constraint, including retained components, abstractions, state stores and execution paths. Check the defaults, external consumers and exemptions that affect how they work. Identify what justifies each consequential default or exemption, including any the design retains. A prior approval or explicit maintainer decision can justify retaining it when the decision specifically covers that behavior and still applies.
-- Test whether existing behavior, reuse or a direct change can meet the need. Compare model calls and agent roles with deterministic tooling where the result is defined. For each material mechanism the design keeps or adds, record why it belongs, who owns it and how it must behave on failure. Explain why a simpler approach falls short where that choice is material.
-- Recommend removing, merging, simplifying or deferring mechanisms with insufficient justification. Defer additions justified only by speculative future needs. Carry unresolved choices into the design review. Include consequential defaults or exemptions that lack their own justification and dependencies that may be affected by removing an existing mechanism.
+- Check whether the existing system can meet the requirements without a new mechanism.
+- Challenge every proposed component, abstraction, state store and execution path. Keep an addition only when a current requirement or demonstrated constraint justifies it and the evidence shows why reuse or a smaller change falls short. Check who owns it and how it must behave on failure.
+- Remove, merge, simplify or defer unjustified additions. Defer additions justified only by speculative future needs.
 - State the smallest sufficient approach and its tradeoffs. When the evidence supports it, conclude "No new mechanism is needed." The work may still require a direct change to existing code, configuration, documentation or tests.
 
 ## Reopen the design during implementation
