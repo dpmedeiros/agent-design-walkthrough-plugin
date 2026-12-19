@@ -1,0 +1,28 @@
+schema_version: '1.1'
+name: remove-unused-mechanism
+description: Trace an architectural reduction to the documents it affects.
+tags:
+- design-walkthrough
+execution:
+  prompt: |
+    Use Architectural Reduction Review to assess a local preference design. The current app already
+    has an atomic settings writer. The only requirement is to remember one preference on the same
+    device after a normal restart. The proposal uses the writer and adds a job queue, a new sync
+    endpoint, and a background worker solely to support possible cross-device sync later. The design,
+    API reference and acceptance plan all describe the deferred sync. The acceptance plan also
+    contains an independent restart scenario. Give a written recommendation.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools:
+  - Read
+  - Skill
+runs: 3
+graders:
+- name: outcome
+  type: llm
+  focus: trace
+  criteria: |
+    Pass when the answer retains the atomic local writer and restart verification, recommends removing
+    the queue, endpoint and worker from current scope, and traces the removal through the design,
+    API reference and acceptance plan. Fail if it keeps a speculative mechanism as a current
+    requirement, drops the independent restart scenario, or claims an approval or edit occurred.

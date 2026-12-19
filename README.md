@@ -89,6 +89,10 @@ Use [Architectural reduction review](skills/architectural-reduction-review/SKILL
 
 In Codex, use `$design-walkthrough:architectural-reduction-review`. In Claude Code, run `/design-walkthrough:architectural-reduction-review`.
 
+## Evaluate reviews
+
+Use the [review evals](evals/README.md) to check written assessments, resumed walkthroughs and architectural reduction.
+
 ## License
 
 This repository is distributed under the [Apache License 2.0](LICENSE).
