@@ -10,7 +10,7 @@ import unittest
 
 
 RESOLVER = Path(__file__).resolve().parents[1] / "skills/design-walkthrough/scripts/sync_mode.py"
-CONFIG = ".design-walkthrough.json"
+CONFIG = ".agents/design-walkthrough.json"
 
 
 class SyncModeTests(unittest.TestCase):
@@ -19,6 +19,7 @@ class SyncModeTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.project = Path(directory.name)
         self.config = self.project / CONFIG
+        self.config.parent.mkdir()
         self.design = self.project / "export.md"
         self.design.write_text("The export can be retried.\n", encoding="utf-8")
 
@@ -36,11 +37,11 @@ class SyncModeTests(unittest.TestCase):
                 files[path.relative_to(self.project)] = path.read_bytes()
         return files
 
-    def resolve(self, *options, exit_code=0, project_root=None, private_text=None):
+    def resolve(self, *options, exit_code=0, project_root=None, private_text=None, command=(str(RESOLVER),)):
         before = self.snapshot()
         root = self.project if project_root is None else project_root
         result = subprocess.run(
-            [sys.executable, str(RESOLVER), "--project-root", str(root), *options],
+            [sys.executable, *command, "--project-root", str(root), *options],
             cwd=Path(__file__).resolve().parent,
             capture_output=True,
             text=True,
@@ -67,10 +68,82 @@ class SyncModeTests(unittest.TestCase):
 
     def test_missing_project_configuration_resolves_to_builtin_topic(self):
         nested = self.project / "nested"
-        nested.mkdir()
-        (nested / CONFIG).write_text('{"version": 1, "default_sync_mode": "manual"}', encoding="utf-8")
+        nested_config = nested / CONFIG
+        nested_config.parent.mkdir(parents=True)
+        nested_config.write_text('{"version": 1, "default_sync_mode": "manual"}', encoding="utf-8")
 
         self.assert_resolved(self.resolve(), "topic", "builtin", None)
+        self.config.parent.rmdir()
+        self.assert_resolved(self.resolve("--saved-mode", "manual"), "manual", "saved", None)
+
+    @unittest.skipUnless(hasattr(os, "O_DIRECTORY"), "requires directory-only opens")
+    def test_without_nofollow_an_existing_configuration_directory_pauses_before_open(self):
+        without_nofollow = """
+import os
+from pathlib import Path
+import runpy
+import sys
+from unittest.mock import patch
+
+os.__dict__.pop('O_NOFOLLOW', None)
+original_open = os.open
+
+def reject_follow_capable_open(path, *args, **kwargs):
+    if Path(os.fsdecode(path)).name == '.agents':
+        raise AssertionError('attempted a follow-capable open of .agents')
+    return original_open(path, *args, **kwargs)
+
+sys.argv = sys.argv[1:]
+with patch.object(os, 'open', reject_follow_capable_open):
+    runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+        command = ("-c", without_nofollow, str(RESOLVER))
+        with self.subTest(directory="real and empty"):
+            self.assert_invalid(self.resolve("--override", "manual", command=command, exit_code=2), CONFIG)
+
+        with self.subTest(directory="symlink to an empty directory"):
+            target = self.project / "target"
+            self.config.parent.rename(target)
+            self.config.parent.symlink_to(target, target_is_directory=True)
+            self.assert_invalid(self.resolve("--override", "manual", command=command, exit_code=2), CONFIG)
+
+        with self.subTest(directory="absent"):
+            self.config.parent.unlink()
+            self.assert_resolved(self.resolve(command=command), "topic", "builtin", None)
+
+    @unittest.skipUnless(
+        all(hasattr(os, flag) for flag in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK"))
+        and {os.open, os.stat} <= os.supports_dir_fd and os.stat in os.supports_follow_symlinks,
+        "requires safe directory-relative file inspection",
+    )
+    def test_supported_directory_relative_inspection_works_without_advertised_lstat(self):
+        without_advertised_lstat = """
+import os
+import runpy
+import sys
+
+os.supports_dir_fd.discard(os.lstat)
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+        command = ("-c", without_advertised_lstat, str(RESOLVER))
+        with self.subTest(configuration="missing"):
+            self.assert_resolved(self.resolve(command=command), "topic", "builtin", None)
+
+        with self.subTest(configuration="present"):
+            self.write_default("walkthrough")
+            self.assert_resolved(self.resolve(command=command), "walkthrough", "project", "walkthrough")
+
+    def test_former_root_configuration_is_ignored_even_if_malformed(self):
+        former_config = self.project / ".design-walkthrough.json"
+        former_config.write_text('{"version": 1, "default_sync_mode": "manual"}', encoding="utf-8")
+        self.assert_resolved(self.resolve(), "topic", "builtin", None)
+
+        former_config.write_text("{", encoding="utf-8")
+        self.assert_resolved(self.resolve("--override", "manual"), "manual", "override", None)
+
+        self.write_default("walkthrough")
+        self.assert_resolved(self.resolve(), "walkthrough", "project", "walkthrough")
 
     def test_each_exact_project_mode_is_supported(self):
         for mode in ("topic", "walkthrough", "manual"):
@@ -112,13 +185,27 @@ class SyncModeTests(unittest.TestCase):
 
     def test_valid_configuration_outside_the_project_cannot_set_the_mode(self):
         with tempfile.TemporaryDirectory() as directory:
-            outside_config = Path(directory) / CONFIG
+            outside_config = Path(directory) / self.config.name
             content = '{"version": 1, "default_sync_mode": "manual"}'
             outside_config.write_text(content, encoding="utf-8")
             self.config.symlink_to(outside_config)
 
             self.assert_invalid(self.resolve(exit_code=2), CONFIG)
             self.assertEqual(outside_config.read_text(encoding="utf-8"), content)
+
+    def test_symlinked_configuration_directory_is_invalid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outside_config = Path(directory) / self.config.name
+            content = '{"version": 1, "default_sync_mode": "manual"}'
+            outside_config.write_text(content, encoding="utf-8")
+            self.config.parent.rmdir()
+            self.config.parent.symlink_to(directory, target_is_directory=True)
+
+            self.assert_invalid(self.resolve(exit_code=2), CONFIG)
+            self.assertEqual(outside_config.read_text(encoding="utf-8"), content)
+
+            outside_config.unlink()
+            self.assert_invalid(self.resolve("--override", "manual", exit_code=2), CONFIG)
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), "requires POSIX FIFO support")
     def test_configuration_replaced_after_inspection_returns_without_blocking(self):
@@ -132,24 +219,23 @@ import runpy
 import sys
 from unittest.mock import patch
 
-script, project = sys.argv[1:]
-config = Path(project) / '.design-walkthrough.json'
-original_lstat = Path.lstat
+script, project, config_path = sys.argv[1:]
+config = Path(config_path)
+original_open = os.open
 
-def replace_config(path, *args, **kwargs):
-    observed = original_lstat(path, *args, **kwargs)
-    if path == config and not path.is_fifo():
-        path.unlink()
-        os.mkfifo(path)
-    return observed
+def open_after_replacement(path, *args, **kwargs):
+    if Path(path).name == config.name and config.is_file():
+        config.unlink()
+        os.mkfifo(config)
+    return original_open(path, *args, **kwargs)
 
 sys.argv = [script, '--project-root', project]
-with patch.object(Path, 'lstat', replace_config):
+with patch.object(os, 'open', open_after_replacement):
     runpy.run_path(script, run_name='__main__')
 """
         try:
             result = subprocess.run(
-                [sys.executable, "-c", replace_after_inspection, str(RESOLVER), str(self.project)],
+                [sys.executable, "-c", replace_after_inspection, str(RESOLVER), str(self.project), str(self.config)],
                 capture_output=True,
                 text=True,
                 timeout=2,
