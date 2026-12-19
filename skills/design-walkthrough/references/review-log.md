@@ -23,7 +23,7 @@ After an interrupted or partial write, compare each intended edit with the actua
 | Questions | Stable IDs such as `Q001` and `Q001.1`, original wording, order, state, and supporting evidence. |
 | Review items | Stable IDs such as `R001`, covered behavior, dependencies, findings, selected decisions, open choices, and exact sections with pending edits. |
 
-Reread the checkpoint before writing. When resuming a structured log, retain its field names, original question wording, and unchanged approval and authorization entries as written. Record the latest explicit mode choice when the user selects one. Keep inherited defaults as context so the next resolution uses current configuration. Mark an explicit topic decision as accepted or selected. Record whether its document changes are pending or synchronized.
+Reread the checkpoint before writing. When resuming a structured log, retain its field names, original question wording, and unchanged approval and authorization entries as written. Record the latest explicit mode choice when the user selects one. Keep inherited defaults as context so the next resolution uses current configuration. Mark an explicit topic decision as accepted or selected. In the answer, record the selected behavior and the constraints and evidence it depends on. Record whether its document changes are pending or synchronized.
 
 Save new questions before investigation, and record decisions or changed coverage as they occur. Save a checkpoint before handoff. Keep partial answers, deferred topics, follow-ups and rechecks pending. Replace working notes with source pointers once the edits are synchronized and the notes are no longer needed to resume.
 
