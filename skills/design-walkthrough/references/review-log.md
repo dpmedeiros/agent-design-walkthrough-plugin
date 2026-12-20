@@ -8,7 +8,17 @@ Use one log per work item and phase, with one writer at a time. Follow the proje
 
 ## Recheck current sources
 
-On start, identify the governing sources. On resume or after compaction, compare their current identities with the saved checkpoint and recover pending decisions. Reread affected sections when a source changed or the checkpoint lacks enough evidence. For delivery acceptance, include the relevant implementation revision and current test or run evidence. Compare exact source sections, including local edits, additions, and removals. Verify a supplied log belongs to the requested item, phase, and worktree.
+On start, identify the governing sources. On resume or after compaction, verify the log belongs to the requested item, phase, and worktree. Recover pending decisions and compare the current sources with the saved checkpoint. For delivery acceptance, include the relevant implementation revision and current test or run evidence.
+
+When the checkpoint identifies a Git commit containing the reviewed versions of the local sources, run these read-only checks from the repository root. Verify that the saved commit ID resolves to a commit and set `reviewed_commit` to that ID. Substitute the relevant repository-relative paths for the example paths. Include any sources the current topic now references.
+
+```sh
+git --literal-pathspecs diff --cached --name-status "$reviewed_commit" -- docs/requirements.md docs/design.md
+git --literal-pathspecs diff --name-status -- docs/requirements.md docs/design.md
+git --literal-pathspecs ls-files --others --exclude-standard -- docs/requirements.md docs/design.md
+```
+
+The first result compares the reviewed revision with the current index. The second compares the index with the worktree. The third lists nonignored untracked files. Flag newly referenced or missing sources even when the commands show no change. If an ignored local file explicitly governs the review, compare it directly against its recorded evidence. Use the recorded evidence for other sources and mark the comparison unknown when that evidence is unavailable. Reread the exact affected sections and [recheck dependent coverage](coverage.md#recheck-dependent-coverage) before relying on the checkpoint.
 
 Read the active topic, its dependencies and the remaining agenda before retrieving unrelated history. For design, [resolve current synchronization timing](../SKILL.md#resolve-the-synchronization-mode) using any explicit selection saved for this walkthrough. Recheck current project rules and permissions and replace obsolete actions using the [write conditions](../SKILL.md#document-synchronization-checkpoints).
 
