@@ -76,9 +76,15 @@ def change_entries(output: bytes, paths: list[str]) -> list[dict[str, str]]:
     return [{"status": status, "path": path} for status, path in zip(statuses, reported)]
 
 
-def index_entries(sources: dict[str, list[str]]) -> dict[str, tuple[str, str]]:
-    # A pathspec below a gitlink does not report that gitlink.
-    parents = {"/".join(parts[:depth]) for parts in sources.values() for depth in range(1, len(parts))}
+def reject_reviewed_gitlinks(commit: str, paths: set[str]) -> None:
+    for record in nul_fields(git_output("ls-tree", "-r", "-z", commit)):
+        metadata, path = record.split("\t", 1)
+        mode, _, _ = metadata.split()
+        if path in paths and mode == "160000":
+            raise ValueError(f"Check sources in the submodule's own worktree: {path!r}.")
+
+
+def index_entries(sources: dict[str, list[str]], parents: set[str]) -> dict[str, tuple[str, str]]:
     entries = {}
     for record in nul_fields(git_output("ls-files", "--stage", "-z")):
         metadata, path = record.split("\t", 1)
@@ -95,6 +101,29 @@ def index_entries(sources: dict[str, list[str]]) -> dict[str, tuple[str, str]]:
 
 def file_version(info: os.stat_result) -> tuple[int, ...]:
     return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def index_path() -> Path:
+    output = git_output("rev-parse", "--path-format=absolute", "--git-path", "index")
+    path = Path(os.fsdecode(output[:-1]))
+    if not output.endswith(b"\n") or not path.is_absolute():
+        raise ValueError("Git did not return an absolute index path.")
+    return path
+
+
+def index_version(path: Path) -> tuple[int, ...] | None:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        info = None
+    if info is not None and not stat.S_ISREG(info.st_mode):
+        raise ValueError("Expected a regular Git index file.")
+
+    # Even a read-only Git command can refresh a split index's shared file.
+    with os.scandir(path.parent) as metadata:
+        if any(entry.name.startswith("sharedindex.") for entry in metadata):
+            raise ValueError("Shared index files are present beside the Git index.")
+    return file_version(info) if info is not None else None
 
 
 def check_worktree_source(
@@ -162,11 +191,17 @@ def check_worktree_source(
 def compare_sources(reviewed_commit: str, paths: list[str]) -> dict[str, object]:
     if git_output("rev-parse", "--is-inside-work-tree", "--show-prefix") != b"true\n\n":
         raise ValueError("Expected the root of a Git worktree.")
+    index = index_path()
+    before = index_version(index)
+
     commit = git_output("rev-parse", "--verify", "--end-of-options", f"{reviewed_commit}^{{commit}}")
     commit = commit.decode("ascii").strip()
     sources = {path: source_parts(path) for path in dict.fromkeys(paths)}
     paths = list(sources)
-    entries = index_entries(sources)
+    # A pathspec below a gitlink does not report that gitlink.
+    parents = {"/".join(parts[:depth]) for parts in sources.values() for depth in range(1, len(parts))}
+    reject_reviewed_gitlinks(commit, sources.keys() | parents)
+    entries = index_entries(sources, parents)
     reject_external_filters(paths)
 
     object_format = git_output("rev-parse", "--show-object-format").decode("ascii").strip()
@@ -195,6 +230,8 @@ def compare_sources(reviewed_commit: str, paths: list[str]) -> dict[str, object]
 
     untracked = nul_fields(git_output("ls-files", "-z", "--others", "--exclude-standard", "--", *paths))
     ignored = nul_fields(git_output("ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", *paths))
+    if index_path() != index or index_version(index) != before:
+        raise ValueError("The Git index changed during the comparison.")
     selected_paths(untracked, paths)
     selected_paths(ignored, paths)
     if sources.keys() - entries.keys() - set(untracked) - set(ignored) - set(missing):

@@ -28,7 +28,11 @@ Both change lists give each file's `path` and `status`. A staged rename appears 
 
 Flag newly referenced and missing sources even when the change lists are empty. If an ignored local file explicitly governs the review, compare it directly against its recorded evidence.
 
-The checker returns exit code `2` on platforms without the required file access, including native Windows. It also returns `2` for ambiguous index entries, paths that cross links or submodules, and files with configured external Git filters. On exit code `2`, or for sources outside the Git comparison, compare against recorded evidence such as a reviewed source snapshot. Mark the comparison unknown when that evidence is unavailable. Reread the exact affected sections and [recheck dependent coverage](coverage.md#recheck-dependent-coverage) before relying on the checkpoint.
+The checker returns exit code `2` on platforms without the required file access, including native Windows. It also returns `2` for ambiguous index entries, paths that cross links, and files with configured external Git filters. If the reviewed commit or current index records a selected path or its parent as a submodule, run the comparison in the submodule's own worktree.
+
+The checker stops if the index changes during the comparison. It also stops when it finds any `sharedindex.*` file beside the current worktree's index, even if the file is left over from an earlier split index. Git can update the shared file's timestamp when reading a split index.
+
+On exit code `2`, or for sources outside the Git comparison, compare against recorded evidence such as a reviewed source snapshot. Mark the comparison unknown when that evidence is unavailable. Reread the exact affected sections and [recheck dependent coverage](coverage.md#recheck-dependent-coverage) before relying on the checkpoint.
 
 Read the active topic, its dependencies and the remaining agenda before retrieving unrelated history. For design, [resolve current synchronization timing](../SKILL.md#resolve-the-synchronization-mode) using any explicit selection saved for this walkthrough. Recheck current project rules and permissions and replace obsolete actions using the [write conditions](../SKILL.md#document-synchronization-checkpoints).
 

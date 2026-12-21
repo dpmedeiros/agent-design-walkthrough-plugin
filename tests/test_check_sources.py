@@ -1,6 +1,7 @@
 """Exercise checkpoint comparisons in a temporary Git worktree."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -9,8 +10,15 @@ import unittest
 
 
 CHECKER = Path(__file__).resolve().parents[1] / "skills/design-walkthrough/scripts/check_sources.py"
+SUPPORTS_DESCRIPTOR_ACCESS = (
+    os.name != "nt"
+    and all(hasattr(os, flag) for flag in ("O_DIRECTORY", "O_NOFOLLOW", "O_NONBLOCK"))
+    and {os.open, os.stat, os.readlink} <= os.supports_dir_fd
+    and os.stat in os.supports_follow_symlinks
+)
 
 
+@unittest.skipUnless(SUPPORTS_DESCRIPTOR_ACCESS, "requires descriptor-relative file access")
 class CheckSourcesTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -59,11 +67,12 @@ class CheckSourcesTests(unittest.TestCase):
                 files[relative] = (path.read_bytes(), path.stat().st_mtime_ns)
         return files
 
-    def run_checker(self, *paths, project_root=None, reviewed_commit=None):
-        before = self.snapshot()
+    def run_checker(self, *paths, project_root=None, reviewed_commit=None, driver=(), expected_snapshot=None):
+        if expected_snapshot is None:
+            expected_snapshot = self.snapshot()
         result = subprocess.run(
             [
-                sys.executable, "-B", str(CHECKER),
+                sys.executable, "-B", *driver, str(CHECKER),
                 "--project-root", str(project_root or self.project),
                 "--reviewed-commit", reviewed_commit or self.reviewed_commit,
                 "--", *paths,
@@ -73,7 +82,7 @@ class CheckSourcesTests(unittest.TestCase):
             text=True,
             timeout=10,
         )
-        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.snapshot(), expected_snapshot)
         return result
 
     def check_sources(self, *paths, exit_code=0, **options):
@@ -144,6 +153,74 @@ class CheckSourcesTests(unittest.TestCase):
 
         self.check_sources(path, reviewed_commit="HEAD", exit_code=2)
 
+    def test_gitlink_in_reviewed_commit_blocks_a_selected_child_of_its_replacement(self):
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{self.reviewed_commit},dependency")
+        tree = self.git("write-tree")
+        reviewed_commit = self.git("commit-tree", tree, "-m", "Review with dependency gitlink")
+        self.assertEqual(self.git("ls-tree", reviewed_commit, "dependency").split()[0], "160000")
+        self.git("update-index", "--force-remove", "--", "dependency")
+        (self.project / "dependency").mkdir()
+        path = "dependency/requirements.md"
+        self.write(path, "Requirement in the replacement directory\n")
+        self.git("add", "--", path)
+
+        self.check_sources(path, reviewed_commit=reviewed_commit, exit_code=2)
+
+    def test_split_index_is_rejected_without_refreshing_shared_index(self):
+        self.git("update-index", "--split-index")
+        shared_indexes = list((self.project / ".git").glob("sharedindex.*"))
+        self.assertTrue(shared_indexes)
+        for shared_index in shared_indexes:
+            os.utime(shared_index, (1_000_000_000, 1_000_000_000))
+
+        self.check_sources("docs/unchanged.md", exit_code=2)
+
+    def test_replacing_index_between_git_reads_cannot_hide_a_change(self):
+        path = "docs/scope.md"
+        index = self.project / ".git/index"
+        replacement = self.project.parent / "replacement-index"
+        replacement.write_bytes(index.read_bytes())
+        self.write(path, "Changed and staged since review\n")
+        self.git("add", "--", path)
+        expected_snapshot = self.snapshot()
+        expected_snapshot[index.relative_to(self.project)] = (
+            replacement.read_bytes(), replacement.stat().st_mtime_ns,
+        )
+        replace_before_cached_diff = """
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+from unittest.mock import patch
+
+replacement = Path(sys.argv[1])
+index = Path(sys.argv[2])
+run = subprocess.run
+
+def run_with_replacement(command, *args, **kwargs):
+    if "diff" in command and "--cached" in command and replacement.exists():
+        replacement.replace(index)
+    return run(command, *args, **kwargs)
+
+sys.argv = sys.argv[3:]
+with patch.object(subprocess, "run", side_effect=run_with_replacement):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        result = self.run_checker(
+            path, driver=("-c", replace_before_cached_diff, str(replacement), str(index)),
+            expected_snapshot=expected_snapshot,
+        )
+
+        self.assertFalse(replacement.exists(), "fixture did not replace the index")
+        self.assertIn(result.returncode, (0, 2), result.stderr)
+        if result.returncode == 2:
+            self.assertEqual(result.stdout, "")
+            self.assertTrue(result.stderr)
+        else:
+            report = json.loads(result.stdout)
+            change = {"status": "M", "path": path}
+            self.assertIn((report["staged"], report["unstaged"]), [([change], []), ([], [change])])
+
     def test_index_flags_cannot_hide_changed_sources(self):
         cases = (
             ("--assume-unchanged", "h", "docs/scope.md"),
@@ -197,6 +274,14 @@ class CheckSourcesTests(unittest.TestCase):
         self.assertEqual(report["unstaged"], [{"status": "M", "path": path}])
         self.assertEqual(report["missing"], [])
 
+    def test_a_selected_path_cannot_traverse_an_intermediate_symlink(self):
+        try:
+            (self.project / "docs alias").symlink_to("docs", target_is_directory=True)
+        except (NotImplementedError, OSError) as error:
+            self.skipTest(f"requires directory symlink creation: {error}")
+
+        self.check_sources("docs alias/unchanged.md", exit_code=2)
+
     def test_rejects_non_worktrees_invalid_revisions_and_unsafe_paths(self):
         with self.subTest(project="outside a worktree"):
             self.check_sources("docs/unchanged.md", project_root=self.project.parent, exit_code=2)
@@ -208,6 +293,25 @@ class CheckSourcesTests(unittest.TestCase):
         for path in (str(self.project / "docs/unchanged.md"), "docs/../docs/unchanged.md"):
             with self.subTest(path=path):
                 self.check_sources(path, exit_code=2)
+
+
+@unittest.skipUnless(os.name == "nt", "requires native Windows")
+class WindowsCheckSourcesTests(unittest.TestCase):
+    def test_reports_unavailable_descriptor_access_before_comparing_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [
+                    sys.executable, "-B", str(CHECKER), "--project-root", directory,
+                    "--reviewed-commit", "HEAD", "--", "docs/unchanged.md",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+
+        self.assertEqual(result.returncode, 2, result.stderr + result.stdout)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("descriptor-relative", result.stderr)
 
 
 if __name__ == "__main__":
