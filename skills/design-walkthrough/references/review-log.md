@@ -10,7 +10,7 @@ Use one log per work item and phase, with one writer at a time. Follow the proje
 
 On start, identify the governing sources. On resume or after compaction, verify the log belongs to the requested item, phase, and worktree. Recover pending decisions and compare the current sources with the saved checkpoint. For delivery acceptance, include the relevant implementation revision and current test or run evidence.
 
-When the checkpoint identifies a Git commit containing the reviewed versions of the local sources, run the bundled read-only checker with Python 3. The checker requires a platform with descriptor-relative file access that can open each directory without following links. Use absolute paths for the script and the worktree root. Pass the saved commit and the repository-relative file paths, including any sources the current topic now references.
+When the checkpoint identifies a Git commit containing the reviewed versions of the local sources, use the bundled read-only checker with Python 3. The checker requires a platform with descriptor-relative file access that can open each directory without following links. In a verification plan, show the complete command, including the worktree root, saved commit and `--` delimiter. Use absolute paths for the script and worktree root. After `--`, list repository-relative paths, including any sources the current topic now references.
 
 ```sh
 python3 -B "/path/to/design-walkthrough/scripts/check_sources.py" \
