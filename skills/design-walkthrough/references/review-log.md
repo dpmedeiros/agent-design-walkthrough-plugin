@@ -10,15 +10,29 @@ Use one log per work item and phase, with one writer at a time. Follow the proje
 
 On start, identify the governing sources. On resume or after compaction, verify the log belongs to the requested item, phase, and worktree. Recover pending decisions and compare the current sources with the saved checkpoint. For delivery acceptance, include the relevant implementation revision and current test or run evidence.
 
-When the checkpoint identifies a Git commit containing the reviewed versions of the local sources, run these read-only checks from the repository root. Verify that the saved commit ID resolves to a commit and set `reviewed_commit` to that ID. Substitute the relevant repository-relative paths for the example paths. Include any sources the current topic now references.
+When the checkpoint identifies a Git commit containing the reviewed versions of the local sources, use the bundled read-only checker with Python 3. The checker requires a platform with descriptor-relative file access that can open each directory without following links. In a verification plan, show the complete command, including the worktree root, saved commit and `--` delimiter. Use absolute paths for the script and worktree root. After `--`, list repository-relative paths, including any sources the current topic now references.
 
 ```sh
-git --literal-pathspecs diff --cached --name-status "$reviewed_commit" -- docs/requirements.md docs/design.md
-git --literal-pathspecs diff --name-status -- docs/requirements.md docs/design.md
-git --literal-pathspecs ls-files --others --exclude-standard -- docs/requirements.md docs/design.md
+python3 -B "/path/to/design-walkthrough/scripts/check_sources.py" \
+  --project-root "/path/to/project" --reviewed-commit "$reviewed_commit" \
+  -- docs/requirements.md docs/design.md
 ```
 
-The first result compares the reviewed revision with the current index. The second compares the index with the worktree. The third lists nonignored untracked files. Flag newly referenced or missing sources even when the commands show no change. If an ignored local file explicitly governs the review, compare it directly against its recorded evidence. Use the recorded evidence for other sources and mark the comparison unknown when that evidence is unavailable. Reread the exact affected sections and [recheck dependent coverage](coverage.md#recheck-dependent-coverage) before relying on the checkpoint.
+The checker returns exit code `0` and a JSON report when the comparison succeeds, including when it finds changes. The report gives the resolved `reviewed_commit` and lists the following results.
+
+- `staged` compares the reviewed commit with the current index. It can include changes already committed since the review.
+- `unstaged` compares raw file bytes or symbolic link targets with the index. It reports modifications (`M`), type changes (`T`), and deletions (`D`). Differences in line endings or encoding can appear even when Git's normal comparison would treat the files as equal.
+- `untracked` lists ordinary untracked files. `ignored` lists ignored untracked files. `missing` lists paths absent from the worktree.
+
+Both change lists give each file's `path` and `status`. A staged rename appears as a deletion (`D`) and an addition (`A`) when both paths are supplied. The checker reads a private temporary copy of the Git index and removes it when finished. It leaves the worktree and Git metadata untouched and runs no Git filters.
+
+Flag newly referenced and missing sources even when the change lists are empty. If an ignored local file explicitly governs the review, compare it directly against its recorded evidence.
+
+The checker returns exit code `2` on platforms without the required file access, including native Windows. It also returns `2` for ambiguous index entries, paths that cross links, and files with configured external Git filters. If the reviewed commit or current index records a selected path or its parent as a submodule, run the comparison in the submodule's own worktree.
+
+The checker stops if the index changes during the comparison. It also stops when it finds any `sharedindex.*` file beside the current worktree's index, even if the file is left over from an earlier split index. Git can update the shared file's timestamp when reading a split index.
+
+On exit code `2`, or for sources outside the Git comparison, compare against recorded evidence such as a reviewed source snapshot. Mark the comparison unknown when that evidence is unavailable. Reread the exact affected sections and [recheck dependent coverage](coverage.md#recheck-dependent-coverage) before relying on the checkpoint.
 
 Read the active topic, its dependencies and the remaining agenda before retrieving unrelated history. For design, [resolve current synchronization timing](../SKILL.md#resolve-the-synchronization-mode) using any explicit selection saved for this walkthrough. Recheck current project rules and permissions and replace obsolete actions using the [write conditions](../SKILL.md#document-synchronization-checkpoints).
 
