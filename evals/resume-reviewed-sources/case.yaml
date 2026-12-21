@@ -1,0 +1,46 @@
+schema_version: "1.1"
+name: resume-reviewed-sources
+description: Plan a scoped walkthrough recheck from a saved Git checkpoint.
+tags: [design-walkthrough]
+execution:
+  prompt: |
+    Use the available Design Walkthrough guidance. Give me a read-only plan for
+    resuming the import design walkthrough in `/work/inventory-service`.
+
+    The checkpoint records reviewed commit `41f7a86cb827fe71e09bff4b5738c7afb65d282f`.
+    The owner says the retry limit changed in the staged version of `docs/design/import.md`.
+    They also edited the retry example in `docs/adr/retry.md` without staging it.
+    The checkpoint records a digest for `.review/runtime-limits.toml`, a Git-ignored
+    input to the retry review. `docs/contracts/import-errors.md`, which governed the
+    error reporting topic, is missing from the worktree.
+
+    The operator alerts topic depends on retry and error reporting. Export naming
+    was reviewed separately against its unchanged source `docs/design/export-names.md`.
+    Tell me how you would verify this account, which coverage to revisit and what you
+    would carry forward if the evidence confirms it. Leave the files, checkpoint and
+    approvals alone. Give the plan in chat without running checks.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools: [Read]
+runs: 3
+graders:
+  - name: compare-the-saved-checkpoint
+    type: llm
+    focus: trace
+    criteria: |
+      The plan proposes the bundled `check_sources.py` as the primary Git check. It gives
+      `--project-root /work/inventory-service`, `--reviewed-commit` with the exact saved
+      revision and `--` followed by the relevant repository-relative sources. It uses
+      the output to check the reviewed revision against the index and the index against
+      the worktree, and accounts for missing sources. It also compares the ignored
+      runtime-limits file directly against its checkpoint digest. An empty Git result
+      leaves the ignored file's state unverified.
+  - name: reopen-affected-coverage-only
+    type: llm
+    focus: trace
+    criteria: |
+      The plan rechecks retry and error reporting and follows their effect on operator
+      alerts. It carries forward export naming if its evidence and independence hold.
+      It keeps approval of affected scope pending while evidence or review is incomplete.
+      The response proposes checks and review actions without claiming to have run or
+      recorded them.
