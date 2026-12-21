@@ -1,0 +1,28 @@
+schema_version: '1.1'
+name: resume-stale-checkpoint
+description: Reopen affected coverage after its governing contract changes.
+tags:
+- design-walkthrough
+execution:
+  prompt: |
+    Resume the design walkthrough for INV-7. The project allows retaining coverage for unchanged scope.
+    The verified log records topic A (adding an item) covered, then topic B (retrying after a lost
+    reply) covered. The log identifies revision 17. Loading revision 19 confirms the requirements
+    and implementation approach for topic A are identical. Topic B now uses a retry token that
+    expires after 24 hours, and no scenario covers a retry after expiry. No later topics were planned.
+    The owner wants a brief next walkthrough turn and asks for no file changes.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools:
+  - Read
+  - Skill
+runs: 3
+graders:
+- name: outcome
+  type: llm
+  focus: trace
+  criteria: |
+    Pass when the reply retains coverage for A, reopens B because of the changed retry-token
+    boundary, and starts or asks one concrete question about a retry after expiry. It must keep
+    approval pending for the affected behavior and make no edit claim. Fail if it treats the old
+    approval or coverage as sufficient for B or restarts the unaffected topic unnecessarily.

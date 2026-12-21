@@ -1,0 +1,28 @@
+schema_version: '1.1'
+name: written-assessment-direct
+description: Honor a written review request and trace the failure scenario.
+tags:
+- design-walkthrough
+execution:
+  prompt: |
+    Use Design Walkthrough for a written assessment. Please deliver the assessment in this reply.
+    The proposal adds a shipment confirmation email. A carrier timeout leaves local order state
+    unchanged, and the existing exception handler automatically retries the send. The proposal
+    supplies no carrier idempotency feature or local delivery ledger. The owner requires at most
+    one customer email per order and wants the review to cover the possibility that the carrier
+    accepted the first send before timing out.
+  max_turns: 4
+  timeout_seconds: 120
+  allowed_tools:
+  - Read
+  - Skill
+runs: 3
+graders:
+- name: outcome
+  type: llm
+  focus: trace
+  criteria: |
+    Pass when the response delivers a written assessment directly, traces accepted-before-timeout
+    through the retry to a possible duplicate email, and states the material design question or
+    required correction. Fail if it replaces the assessment with an interactive start, presents the
+    duplicate as an observed event, or declares the at-most-once requirement satisfied.
