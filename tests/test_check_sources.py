@@ -67,7 +67,9 @@ class CheckSourcesTests(unittest.TestCase):
                 files[relative] = (path.read_bytes(), path.stat().st_mtime_ns)
         return files
 
-    def run_checker(self, *paths, project_root=None, reviewed_commit=None, driver=(), expected_snapshot=None):
+    def run_checker(
+        self, *paths, project_root=None, reviewed_commit=None, driver=(), expected_snapshot=None, env=None,
+    ):
         if expected_snapshot is None:
             expected_snapshot = self.snapshot()
         result = subprocess.run(
@@ -78,11 +80,15 @@ class CheckSourcesTests(unittest.TestCase):
                 "--", *paths,
             ],
             cwd=self.project.parent,
+            env=env,
             capture_output=True,
             text=True,
             timeout=10,
         )
-        self.assertEqual(self.snapshot(), expected_snapshot)
+        actual_snapshot = self.snapshot()
+        self.assertEqual(actual_snapshot.keys(), expected_snapshot.keys())
+        for path, expected in expected_snapshot.items():
+            self.assertEqual(actual_snapshot[path], expected, f"Unexpected change to {path}")
         return result
 
     def check_sources(self, *paths, exit_code=0, **options):
@@ -92,6 +98,20 @@ class CheckSourcesTests(unittest.TestCase):
             return json.loads(result.stdout)
         self.assertEqual(result.stdout, "")
         self.assertTrue(result.stderr)
+
+    def test_global_trace2_destinations_are_not_written(self):
+        config_home = self.project.parent / "config"
+        config = config_home / "git/config"
+        config.parent.mkdir(parents=True)
+        channels = ("normal", "event", "perf")
+        destinations = [self.project / ".git" / f"trace-{channel}" for channel in channels]
+        for channel, destination in zip(channels, destinations):
+            self.git("config", "--file", str(config), f"trace2.{channel}Target", str(destination))
+        env = {**os.environ, "XDG_CONFIG_HOME": str(config_home)}
+
+        self.check_sources("docs/unchanged.md", env=env)
+
+        self.assertTrue(all(not destination.exists() for destination in destinations))
 
     def test_compares_selected_paths_with_the_saved_commit_and_index(self):
         self.write("docs/scope.md", "Committed after review\n")
@@ -136,6 +156,53 @@ class CheckSourcesTests(unittest.TestCase):
         for field in ("staged", "unstaged", "untracked", "ignored", "missing"):
             self.assertEqual(report[field], [], field)
 
+    def test_unrelated_subtrees_do_not_increase_metadata_output(self):
+        statistics = self.project.parent / "git-metadata-bytes.json"
+        measure_metadata_output = """
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+from unittest.mock import patch
+
+statistics = Path(sys.argv[1])
+run = subprocess.run
+output_bytes = {"ls-tree": 0, "ls-files": 0}
+
+def run_and_measure(command, *args, **kwargs):
+    result = run(command, *args, **kwargs)
+    for operation in output_bytes:
+        if operation in command:
+            output_bytes[operation] += len(result.stdout)
+    return result
+
+sys.argv = sys.argv[2:]
+try:
+    with patch.object(subprocess, "run", side_effect=run_and_measure):
+        runpy.run_path(sys.argv[0], run_name="__main__")
+finally:
+    statistics.write_text(json.dumps(output_bytes), encoding="utf-8")
+"""
+        driver = ("-c", measure_metadata_output, str(statistics))
+        path = "docs/unchanged.md"
+        baseline = self.check_sources(path, reviewed_commit="HEAD", driver=driver)
+        baseline_bytes = json.loads(statistics.read_text(encoding="utf-8"))
+        self.assertGreater(sum(baseline_bytes.values()), 0)
+
+        for subtree in ("extras", "docs/extras"):
+            (self.project / subtree).mkdir()
+            for number in range(20):
+                self.write(f"{subtree}/source-{number}.md", "Unrelated source\n")
+        self.git("add", "--", "extras", "docs/extras")
+        self.git("commit", "--quiet", "-m", "Add unrelated source trees")
+
+        report = self.check_sources(path, reviewed_commit="HEAD", driver=driver)
+        self.assertEqual(report.pop("reviewed_commit"), self.git("rev-parse", "HEAD"))
+        self.assertEqual(baseline.pop("reviewed_commit"), self.reviewed_commit)
+        self.assertEqual(report, baseline)
+        self.assertEqual(json.loads(statistics.read_text(encoding="utf-8")), baseline_bytes)
+
     def test_submodule_source_cannot_be_checked_from_the_parent_worktree(self):
         dependency = self.project.parent / "dependency-origin"
         dependency.mkdir()
@@ -174,6 +241,94 @@ class CheckSourcesTests(unittest.TestCase):
             os.utime(shared_index, (1_000_000_000, 1_000_000_000))
 
         self.check_sources("docs/unchanged.md", exit_code=2)
+
+    def test_activating_split_index_during_check_does_not_refresh_shared_index(self):
+        metadata = self.project / ".git"
+        index = metadata / "index"
+        normal_index = index.read_bytes()
+        pending = self.project.parent / "pending-split-index"
+        pending.mkdir()
+        self.git("update-index", "--split-index")
+        shared_indexes = sorted(metadata.glob("sharedindex.*"))
+        self.assertTrue(shared_indexes)
+        for path in [index, *shared_indexes]:
+            path.replace(pending / path.name)
+        for path in shared_indexes:
+            os.utime(pending / path.name, (1_000_000_000, 1_000_000_000))
+        index.write_bytes(normal_index)
+        expected_snapshot = self.snapshot()
+        for path in pending.iterdir():
+            expected_snapshot[(metadata / path.name).relative_to(self.project)] = (
+                path.read_bytes(), path.stat().st_mtime_ns,
+            )
+        activate_before_index_listing = """
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+from unittest.mock import patch
+
+pending = Path(sys.argv[1])
+metadata = Path(sys.argv[2])
+run = subprocess.run
+
+def run_with_split_index(command, *args, **kwargs):
+    if "ls-files" in command and "--stage" in command:
+        for path in sorted(pending.iterdir(), key=lambda entry: entry.name == "index"):
+            path.replace(metadata / path.name)
+    return run(command, *args, **kwargs)
+
+sys.argv = sys.argv[3:]
+with patch.object(subprocess, "run", side_effect=run_with_split_index):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+        self.check_sources(
+            "docs/unchanged.md", exit_code=2,
+            driver=("-c", activate_before_index_listing, str(pending), str(metadata)),
+            expected_snapshot=expected_snapshot,
+        )
+
+        self.assertEqual(list(pending.iterdir()), [], "fixture did not activate the split index")
+
+    def test_files_appearing_between_presence_and_git_listing_are_rejected(self):
+        paths = ("docs/appearing.md", "docs/local.md")
+        pending = self.project.parent / "appearing-sources"
+        pending.mkdir()
+        expected_snapshot = self.snapshot()
+        for path in map(Path, paths):
+            source = pending / path.name
+            source.write_text("Source created during comparison\n", encoding="utf-8")
+            expected_snapshot[path] = (source.read_bytes(), source.stat().st_mtime_ns)
+        create_before_git_listing = """
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+from unittest.mock import patch
+
+pending = Path(sys.argv[1])
+docs = Path(sys.argv[2])
+run = subprocess.run
+
+def run_with_new_sources(command, *args, **kwargs):
+    if "ls-files" in command and "--others" in command:
+        for path in pending.iterdir():
+            path.replace(docs / path.name)
+    return run(command, *args, **kwargs)
+
+sys.argv = sys.argv[3:]
+with patch.object(subprocess, "run", side_effect=run_with_new_sources):
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+        self.check_sources(
+            *paths, exit_code=2,
+            driver=("-c", create_before_git_listing, str(pending), str(self.project / "docs")),
+            expected_snapshot=expected_snapshot,
+        )
+
+        self.assertEqual(list(pending.iterdir()), [], "fixture did not create the selected files")
 
     def test_replacing_index_between_git_reads_cannot_hide_a_change(self):
         path = "docs/scope.md"
@@ -275,12 +430,27 @@ with patch.object(subprocess, "run", side_effect=run_with_replacement):
         self.assertEqual(report["missing"], [])
 
     def test_a_selected_path_cannot_traverse_an_intermediate_symlink(self):
+        path = "docs/unchanged.md"
+        report = self.check_sources(path)
+        self.assertEqual(report["unstaged"], [])
+
+        docs = self.project / "docs"
+        outside = self.project.parent / "docs outside the worktree"
+        docs.rename(outside)
         try:
-            (self.project / "docs alias").symlink_to("docs", target_is_directory=True)
+            docs.symlink_to(outside, target_is_directory=True)
         except (NotImplementedError, OSError) as error:
             self.skipTest(f"requires directory symlink creation: {error}")
+        target = outside / "unchanged.md"
+        link_info, target_info = docs.lstat(), target.stat()
+        outside_contents = target.read_bytes()
 
-        self.check_sources("docs alias/unchanged.md", exit_code=2)
+        self.check_sources(path, exit_code=2)
+
+        self.assertTrue(os.path.samestat(docs.lstat(), link_info))
+        self.assertEqual(docs.readlink(), outside)
+        self.assertTrue(os.path.samestat(target.stat(), target_info))
+        self.assertEqual(target.read_bytes(), outside_contents)
 
     def test_rejects_non_worktrees_invalid_revisions_and_unsafe_paths(self):
         with self.subTest(project="outside a worktree"):

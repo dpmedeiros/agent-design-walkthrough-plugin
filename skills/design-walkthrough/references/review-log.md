@@ -24,7 +24,7 @@ The checker returns exit code `0` and a JSON report when the comparison succeeds
 - `unstaged` compares raw file bytes or symbolic link targets with the index. It reports modifications (`M`), type changes (`T`), and deletions (`D`). Differences in line endings or encoding can appear even when Git's normal comparison would treat the files as equal.
 - `untracked` lists ordinary untracked files. `ignored` lists ignored untracked files. `missing` lists paths absent from the worktree.
 
-Both change lists give each file's `path` and `status`. A staged rename appears as a deletion (`D`) and an addition (`A`) when both paths are supplied. The checker reads local files and Git metadata without writing files or running Git filters.
+Both change lists give each file's `path` and `status`. A staged rename appears as a deletion (`D`) and an addition (`A`) when both paths are supplied. The checker reads a private temporary copy of the Git index and removes it when finished. It leaves the worktree and Git metadata untouched and runs no Git filters.
 
 Flag newly referenced and missing sources even when the change lists are empty. If an ignored local file explicitly governs the review, compare it directly against its recorded evidence.
 
