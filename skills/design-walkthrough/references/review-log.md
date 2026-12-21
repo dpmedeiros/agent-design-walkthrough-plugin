@@ -10,7 +10,7 @@ Use one log per work item and phase, with one writer at a time. Follow the proje
 
 On start, identify the governing sources. On resume or after compaction, verify the log belongs to the requested item, phase, and worktree. Recover pending decisions and compare the current sources with the saved checkpoint. For delivery acceptance, include the relevant implementation revision and current test or run evidence.
 
-When the checkpoint identifies a Git commit containing the reviewed versions of the local sources, run the bundled read-only checker with Python 3. Use absolute paths for the script and the worktree root. Pass the saved commit and the repository-relative file paths, including any sources the current topic now references.
+When the checkpoint identifies a Git commit containing the reviewed versions of the local sources, run the bundled read-only checker with Python 3. The checker requires a platform with descriptor-relative file access that can open each directory without following links. Use absolute paths for the script and the worktree root. Pass the saved commit and the repository-relative file paths, including any sources the current topic now references.
 
 ```sh
 python3 -B "/path/to/design-walkthrough/scripts/check_sources.py" \
@@ -21,10 +21,14 @@ python3 -B "/path/to/design-walkthrough/scripts/check_sources.py" \
 The checker returns exit code `0` and a JSON report when the comparison succeeds, including when it finds changes. The report gives the resolved `reviewed_commit` and lists the following results.
 
 - `staged` compares the reviewed commit with the current index. It can include changes already committed since the review.
-- `unstaged` compares the index with the worktree. Both change lists give each file's `path` and Git `status`. A rename appears as a deletion (`D`) and an addition (`A`) when both paths are supplied.
+- `unstaged` compares raw file bytes or symbolic link targets with the index. It reports modifications (`M`), type changes (`T`), and deletions (`D`). Differences in line endings or encoding can appear even when Git's normal comparison would treat the files as equal.
 - `untracked` lists ordinary untracked files. `ignored` lists ignored untracked files. `missing` lists paths absent from the worktree.
 
-Flag newly referenced and missing sources even when the change lists are empty. If an ignored local file explicitly governs the review, compare it directly against its recorded evidence. On exit code `2`, or for sources outside the Git comparison, use the recorded evidence and mark the comparison unknown when that evidence is unavailable. Reread the exact affected sections and [recheck dependent coverage](coverage.md#recheck-dependent-coverage) before relying on the checkpoint.
+Both change lists give each file's `path` and `status`. A staged rename appears as a deletion (`D`) and an addition (`A`) when both paths are supplied. The checker reads local files and Git metadata without writing files or running Git filters.
+
+Flag newly referenced and missing sources even when the change lists are empty. If an ignored local file explicitly governs the review, compare it directly against its recorded evidence.
+
+The checker returns exit code `2` on platforms without the required file access, including native Windows. It also returns `2` for ambiguous index entries, paths that cross links or submodules, and files with configured external Git filters. On exit code `2`, or for sources outside the Git comparison, compare against recorded evidence such as a reviewed source snapshot. Mark the comparison unknown when that evidence is unavailable. Reread the exact affected sections and [recheck dependent coverage](coverage.md#recheck-dependent-coverage) before relying on the checkpoint.
 
 Read the active topic, its dependencies and the remaining agenda before retrieving unrelated history. For design, [resolve current synchronization timing](../SKILL.md#resolve-the-synchronization-mode) using any explicit selection saved for this walkthrough. Recheck current project rules and permissions and replace obsolete actions using the [write conditions](../SKILL.md#document-synchronization-checkpoints).
 

@@ -36,10 +36,10 @@ class CheckSourcesTests(unittest.TestCase):
         self.git("commit", "--quiet", "-m", "Record reviewed sources")
         self.reviewed_commit = self.git("rev-parse", "HEAD")
 
-    def git(self, *args):
+    def git(self, *args, cwd=None):
         return subprocess.run(
             ["git", *args],
-            cwd=self.project,
+            cwd=cwd or self.project,
             capture_output=True,
             text=True,
             check=True,
@@ -50,13 +50,16 @@ class CheckSourcesTests(unittest.TestCase):
         (self.project / path).write_text(content, encoding="utf-8")
 
     def snapshot(self):
-        return {
-            path.relative_to(self.project): (path.read_bytes(), path.stat().st_mtime_ns)
-            for path in self.project.rglob("*")
-            if path.is_file()
-        }
+        files = {}
+        for path in self.project.rglob("*"):
+            relative = path.relative_to(self.project)
+            if path.is_symlink():
+                files[relative] = (path.readlink(), path.lstat().st_mtime_ns)
+            elif path.is_file():
+                files[relative] = (path.read_bytes(), path.stat().st_mtime_ns)
+        return files
 
-    def check_sources(self, *paths, project_root=None, reviewed_commit=None, exit_code=0):
+    def run_checker(self, *paths, project_root=None, reviewed_commit=None):
         before = self.snapshot()
         result = subprocess.run(
             [
@@ -71,9 +74,15 @@ class CheckSourcesTests(unittest.TestCase):
             timeout=10,
         )
         self.assertEqual(self.snapshot(), before)
+        return result
+
+    def check_sources(self, *paths, exit_code=0, **options):
+        result = self.run_checker(*paths, **options)
         self.assertEqual(result.returncode, exit_code, result.stderr + result.stdout)
         if exit_code == 0:
             return json.loads(result.stdout)
+        self.assertEqual(result.stdout, "")
+        self.assertTrue(result.stderr)
 
     def test_compares_selected_paths_with_the_saved_commit_and_index(self):
         self.write("docs/scope.md", "Committed after review\n")
@@ -117,6 +126,76 @@ class CheckSourcesTests(unittest.TestCase):
         self.assertEqual(report["reviewed_commit"], self.reviewed_commit)
         for field in ("staged", "unstaged", "untracked", "ignored", "missing"):
             self.assertEqual(report[field], [], field)
+
+    def test_submodule_source_cannot_be_checked_from_the_parent_worktree(self):
+        dependency = self.project.parent / "dependency-origin"
+        dependency.mkdir()
+        self.git("init", "--quiet", "--template=", cwd=dependency)
+        (dependency / "requirements.md").write_text("Dependency requirement\n", encoding="utf-8")
+        self.git("add", "--", "requirements.md", cwd=dependency)
+        self.git(
+            "-c", "user.name=Review Test", "-c", "user.email=review-test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Record requirement", cwd=dependency,
+        )
+        self.git("-c", "protocol.file.allow=always", "submodule", "add", "--quiet", str(dependency), "dependency")
+        self.git("commit", "--quiet", "-m", "Add dependency")
+        path = "dependency/requirements.md"
+        self.write(path, "Changed dependency requirement\n")
+
+        self.check_sources(path, reviewed_commit="HEAD", exit_code=2)
+
+    def test_index_flags_cannot_hide_changed_sources(self):
+        cases = (
+            ("--assume-unchanged", "h", "docs/scope.md"),
+            ("--skip-worktree", "S", "docs/unchanged.md"),
+        )
+        for flag, tag, path in cases:
+            with self.subTest(flag=flag):
+                self.git("update-index", flag, "--", path)
+                self.assertEqual(self.git("ls-files", "-v", "--", path), f"{tag} {path}")
+                self.write(path, "Changed since review\n")
+
+                result = self.run_checker(path)
+
+                self.assertEqual(self.git("ls-files", "-v", "--", path), f"{tag} {path}")
+                self.assertIn(result.returncode, (0, 2), result.stderr)
+                if result.returncode == 2:
+                    self.assertEqual(result.stdout, "")
+                    self.assertTrue(result.stderr)
+                else:
+                    self.assertEqual(json.loads(result.stdout)["unstaged"], [{"status": "M", "path": path}])
+
+    def test_external_clean_filter_is_rejected_without_running_it(self):
+        path = "docs/unchanged.md"
+        self.git("config", "filter.test-marker.clean", ": > filter-ran && cat")
+        self.write(".gitattributes", f"{path} filter=test-marker\n")
+        self.write(path, "Changed since review\n")
+
+        self.check_sources(path, exit_code=2)
+        self.assertFalse((self.project / "filter-ran").exists())
+
+    def test_a_symlink_is_compared_without_following_its_target(self):
+        path = "docs/review source.md"
+        source = self.project / path
+        try:
+            source.symlink_to("unchanged.md")
+        except (NotImplementedError, OSError) as error:
+            self.skipTest(f"requires symlink creation: {error}")
+        self.git("config", "core.symlinks", "true")
+        self.git("add", "--", path)
+        self.git("commit", "--quiet", "-m", "Record linked source")
+        self.write("docs/unchanged.md", "Changed target contents\n")
+
+        report = self.check_sources(path, reviewed_commit="HEAD")
+        self.assertEqual(report["unstaged"], [])
+        self.assertEqual(report["missing"], [])
+
+        source.unlink()
+        source.symlink_to("absent.md")
+        self.assertFalse(source.exists())
+        report = self.check_sources(path, reviewed_commit="HEAD")
+        self.assertEqual(report["unstaged"], [{"status": "M", "path": path}])
+        self.assertEqual(report["missing"], [])
 
     def test_rejects_non_worktrees_invalid_revisions_and_unsafe_paths(self):
         with self.subTest(project="outside a worktree"):
